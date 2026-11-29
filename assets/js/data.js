@@ -8,7 +8,7 @@ window.SITE = {
       "cve-2013-3900-winverifytrust.md",
       "apple-ai-agents-full-disk-access.md"
     ],
-    research: []
+    research: ["fuxa-scada-insecure-by-design.md"]
   },
   handle: "avdibasic",
   name: "Tarik Avdibašić",

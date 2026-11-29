@@ -5,6 +5,8 @@ tags: nginx, rce, security, vulnerability, http2
 summary: A deep dive into CVE-2026-123007, an integer overflow and unsigned underflow in NGINX's HTTP/2 flow control present since 2015, how glibc memory behavior enables reliable remote code execution with nginx worker privileges, and how to verify exposure and lock down your infrastructure.
 ---
 
+> **Credit:** The NGINX2Root vulnerabilities, including CVE-2026-123007, were discovered and disclosed by the Xint research team. This post is my independent technical analysis of their findings, with practical guidance on verifying exposure and hardening affected servers.
+
 ## TL;DR
 
 A decade-old vulnerability introduced with HTTP/2 support in nginx 1.9.5 allows unauthenticated attackers to achieve remote code execution with nginx worker privileges on affected servers.

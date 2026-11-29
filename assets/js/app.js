@@ -164,10 +164,26 @@
         <div class="top"><span>${esc(r.area)} / ${esc(r.year)}</span><span class="state ${esc(cls)}">${esc(r.status)}</span></div>
         <h3>${esc(r.title)}</h3>
         <p>${esc(r.summary)}</p>`;
+      if (r.body) return `<a class="rcard" href="#research/${esc(r.slug)}" style="text-decoration:none">${inner}<span class="rcard-more">Read the full write-up &rarr;</span></a>`;
       return r.url
         ? `<a class="rcard" href="${esc(r.url)}" target="_blank" rel="noopener" style="text-decoration:none">${inner}</a>`
         : `<div class="rcard">${inner}</div>`;
     }).join("");
+  }
+
+  function renderResearchArticle(slug) {
+    const r = (S.research || []).find((x) => x.slug === slug);
+    const meta = r ? [r.area, r.year, r.status].filter(Boolean).join(" / ") : "";
+    $("#article").innerHTML = r && r.body ? `
+      <a class="btn back" href="#research">Back to research</a>
+      <div class="meta">${esc(meta)}${r.body ? " / " + readTime(r.body) + " min read" : ""}</div>
+      <h1>${esc(r.title)}</h1>
+      ${r.body}` : `
+      <a class="btn back" href="#research">Back to research</a>
+      <h1>Write-up not found</h1>
+      <p>No research write-up lives at <code>${esc(slug)}</code>. The research page lists everything that is documented.</p>`;
+    document.title = (r ? r.title : "Not found") + " · Tarik Avdibasic";
+    if (r && r.body) inlineSvgImages($("#article"));
   }
 
   let reposLoaded = false;
@@ -482,6 +498,7 @@ then read root.flag.`,
     const hash = decodeURIComponent(location.hash.replace(/^#/, "")) || "whoami";
     let view = hash, tab = hash;
     if (hash.startsWith("blog/")) { view = "post"; tab = "blog"; renderPost(hash.slice(5)); }
+    if (hash.startsWith("research/")) { view = "post"; tab = "research"; renderResearchArticle(hash.slice(9)); }
     if (hash === "approach" || hash.startsWith("approach/")) { view = "approach"; tab = "approach"; if (window.Approach) window.Approach.render(hash); }
     if (!$(`[data-view="${view}"]`)) { view = tab = "whoami"; }
 
@@ -510,6 +527,7 @@ then read root.flag.`,
       renderWhoami(); renderBlog(); renderResearch();
       const hash = decodeURIComponent(location.hash.replace(/^#/, ""));
       if (hash.startsWith("blog/")) renderPost(hash.slice(5));
+      if (hash.startsWith("research/")) renderResearchArticle(hash.slice(9));
     });
   }
 })();

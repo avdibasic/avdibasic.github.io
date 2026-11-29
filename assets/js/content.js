@@ -31,9 +31,15 @@
   function mdToHtml(md) {
     const lines = md.replace(/\r\n/g, "\n").split("\n");
     const html = [];
-    let para = [], list = null, code = null;
+    let para = [], list = null, code = null, quote = null;
     const flushPara = () => { if (para.length) { html.push(`<p>${inline(para.join(" "))}</p>`); para = []; } };
     const flushList = () => { if (list) { html.push(`<ul>${list.map((li) => `<li>${inline(li)}</li>`).join("")}</ul>`); list = null; } };
+    const flushQuote = () => {
+      if (!quote) return;
+      const paras = quote.join("\n").split(/\n{2,}/).map((s) => s.trim()).filter(Boolean);
+      html.push(`<blockquote>${paras.map((s) => `<p>${inline(s.replace(/\n/g, " "))}</p>`).join("")}</blockquote>`);
+      quote = null;
+    };
     for (const raw of lines) {
       const line = raw.trimEnd();
       let m;
@@ -42,14 +48,15 @@
         else code.push(raw);
         continue;
       }
-      if (/^```/.test(line.trim())) { flushPara(); flushList(); code = []; continue; }
-      if (!line.trim()) { flushPara(); flushList(); continue; }
-      if ((m = line.match(/^(#{1,4})\s+(.*)$/))) { flushPara(); flushList(); const lvl = Math.min(m[1].length + 1, 4); html.push(`<h${lvl}>${inline(m[2])}</h${lvl}>`); continue; }
-      if ((m = line.match(/^[-*]\s+(.*)$/))) { flushPara(); (list = list || []).push(m[1]); continue; }
-      flushList(); para.push(line.trim());
+      if ((m = line.match(/^>\s?(.*)$/))) { flushPara(); flushList(); (quote = quote || []).push(m[1]); continue; }
+      if (/^```/.test(line.trim())) { flushPara(); flushList(); flushQuote(); code = []; continue; }
+      if (!line.trim()) { flushPara(); flushList(); flushQuote(); continue; }
+      if ((m = line.match(/^(#{1,4})\s+(.*)$/))) { flushPara(); flushList(); flushQuote(); const lvl = Math.min(m[1].length + 1, 4); html.push(`<h${lvl}>${inline(m[2])}</h${lvl}>`); continue; }
+      if ((m = line.match(/^[-*]\s+(.*)$/))) { flushPara(); flushQuote(); (list = list || []).push(m[1]); continue; }
+      flushList(); flushQuote(); para.push(line.trim());
     }
     if (code !== null) html.push(`<pre><code>${esc(code.join("\n"))}</code></pre>`);
-    flushPara(); flushList();
+    flushPara(); flushList(); flushQuote();
     return html.join("\n");
   }
 
@@ -77,10 +84,14 @@
   }
 
   async function loadResearch(file) {
+    const slug = file.replace(/\.md$/, "").replace(/^.*\//, "");
     const { meta, body } = parseFrontMatter(await fetchText("content/research/" + file));
+    const hasBody = body.trim().length > 0;
     return {
-      title: meta.title || file, area: meta.area || "", status: meta.status || "in progress",
-      year: meta.year || "", summary: meta.summary || body.split("\n")[0] || "", url: meta.url || ""
+      slug, title: meta.title || file, area: meta.area || "", status: meta.status || "in progress",
+      year: meta.year || "", summary: meta.summary || body.split("\n")[0] || "", url: meta.url || "",
+      date: meta.date || "", tags: (meta.tags || "").split(",").map((t) => t.trim()).filter(Boolean),
+      body: hasBody ? mdToHtml(body) : ""
     };
   }
 
@@ -94,7 +105,7 @@
     }
     if (Array.isArray(c.research) && c.research.length) {
       jobs.push(Promise.all(c.research.map((f) => loadResearch(f).catch((e) => { console.warn("research:", e.message); return null; })))
-        .then((rs) => { const ok = rs.filter(Boolean); if (ok.length) S.research = ok; }));
+        .then((rs) => { const ok = rs.filter(Boolean); if (ok.length) S.research = ok.concat(S.research || []); }));
     }
     await Promise.all(jobs);
     if (typeof rerender === "function") rerender();
