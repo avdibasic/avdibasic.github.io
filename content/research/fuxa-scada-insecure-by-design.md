@@ -8,7 +8,7 @@ tags: fuxa, scada, ot, xss, rce, security
 summary: FUXA is a capable open-source web HMI/SCADA that shows up in real OT environments. The problem is that it treats project and resource files as trusted code instead of data. Two insecure-by-design flaws let one administrator opening an untrusted project or SVG hand an attacker the admin session, and with it a path to server-side RCE and control of the process the HMI is bound to.
 ---
 
-> **Advisories.** These findings were disclosed responsibly to the FUXA maintainers and tracked as GHSA-gw3j-f82r-xhgh (Critical) and GHSA-c778-833h-63pv (High). Both advisories are closed, so I am documenting the research in full here rather than linking them.
+> **Advisories.** These findings were responsibly disclosed to the FUXA maintainers and tracked under GHSA-gw3j-f82r-xhgh (Critical) and GHSA-c778-833h-63pv (High). Because both advisories were closed as non-vulnerabilities (intended behavior), I am publishing the full technical details here so operators can evaluate the operational risk.
 >
 > **Scope.** Everything below was tested on my own lab instance. Every proof of concept is deliberately harmless. It reads the current session token and prints it in a local `alert`. Nothing is exfiltrated and no shell is opened. I am not publishing the weaponized escalation code.
 
