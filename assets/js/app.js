@@ -64,17 +64,34 @@
 
     nameEl.style.visibility = "hidden";
     role.style.opacity = "0";
-    let i = 0;
+    let i = 0, done = false;
+    // finish() is idempotent and forces the final state. Several timers call it
+    // so the intro always resolves quickly, even if requestAnimationFrame is
+    // starved while the 3D Career Odyssey scene is initialising on the same thread.
+    const finish = () => {
+      if (done) return;
+      done = true;
+      typed.textContent = cmd;
+      nameEl.style.visibility = "visible";
+      nameEl.textContent = final;
+      role.style.transition = "opacity .4s ease";
+      role.style.opacity = "1";
+    };
     const typeNext = () => {
+      if (done) return;
       typed.textContent = cmd.slice(0, ++i);
-      if (i < cmd.length) setTimeout(typeNext, 70 + Math.random() * 60);
-      else setTimeout(decode, 280);
+      if (i < cmd.length) setTimeout(typeNext, 45 + Math.random() * 35);
+      else setTimeout(decode, 160);
     };
     const pool = "!<>-_\\/[]{}=+*^?#01ABCDEFabcdef";
     const decode = () => {
+      if (done) return;
       nameEl.style.visibility = "visible";
-      const start = performance.now(), dur = 900;
+      const start = performance.now(), dur = 520;
+      // Wall-clock cap so the shuffle always ends even if frames stop arriving.
+      setTimeout(finish, dur + 120);
       const frame = (t) => {
+        if (done) return;
         const p = Math.min(1, (t - start) / dur);
         const fixed = Math.floor(p * final.length);
         let out = "";
@@ -84,15 +101,13 @@
         }
         nameEl.textContent = out;
         if (p < 1) requestAnimationFrame(frame);
-        else {
-          nameEl.textContent = final;
-          role.style.transition = "opacity .5s ease";
-          role.style.opacity = "1";
-        }
+        else finish();
       };
       requestAnimationFrame(frame);
     };
-    setTimeout(typeNext, 350);
+    // Absolute backstop: the whole intro can never run longer than this.
+    setTimeout(finish, 1600);
+    setTimeout(typeNext, 150);
   }
 
   let activeTag = "all";
@@ -494,6 +509,19 @@ then read root.flag.`,
     }
   }
 
+  // Defer the heavy 3D Career Odyssey mount (and its three.js script parse) until
+  // the thread is idle, so it never blocks or delays the whoami intro animation.
+  let careerScheduled = false;
+  function scheduleCareerRoad() {
+    // Once three.js is loaded the mount is cheap, so run it immediately on revisits.
+    if (window.THREE) { mountCareerRoad(); return; }
+    if (careerScheduled) return;
+    careerScheduled = true;
+    const run = () => { mountCareerRoad(); };
+    if ("requestIdleCallback" in window) requestIdleCallback(run, { timeout: 1500 });
+    else setTimeout(run, 1200);
+  }
+
   function route() {
     const hash = decodeURIComponent(location.hash.replace(/^#/, "")) || "whoami";
     let view = hash, tab = hash;
@@ -510,7 +538,7 @@ then read root.flag.`,
     $("#promptPath").textContent = "~/" + (view === "post" ? hash : tab);
     if (view !== "post") document.title = (tab === "whoami" ? "Tarik Avdibasic · Penetration Tester" : tab[0].toUpperCase() + tab.slice(1) + " · Tarik Avdibasic");
 
-    if (tab === "whoami") { playHero(); mountCareerRoad(); }
+    if (tab === "whoami") { playHero(); scheduleCareerRoad(); }
     if (tab === "tools") loadRepos();
     if (tab === "shell") { bootShell(); setTimeout(() => input.focus(), 0); }
     if (tab === "ctf") openGame(); else if (window.CTF3D) window.CTF3D.hide();

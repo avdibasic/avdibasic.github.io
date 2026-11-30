@@ -36,6 +36,7 @@ window.SITE = {
     "Network Segmentation Assessments",
     "Detection Validation (MITRE ATT&CK)",
     "Red Teaming",
+    "AI Security",
     "Secure Code Review",
     "Social Engineering",
     "Security Awareness Training",

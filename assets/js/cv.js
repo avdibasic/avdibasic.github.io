@@ -986,7 +986,10 @@
     if (ufo.group && ufo.state === "hidden" && !ufo.done && player.z <= WALK_MIN + 0.001 && avatar.position.z - WALK_MIN < 0.12) ufoArrive();
     player.turnCur += (player.turn - player.turnCur) * Math.min(1, dt * 7);
     updateHud();
-    avatar.rotation.y = Math.PI + player.facing * -1.3 + player.turnCur;
+    // Multiply the look-turn by cos(turnCur) so left/right stay consistent from the
+    // viewer's side: cos(0)=1 facing forward, cos(PI)=-1 facing backward (mirrors the
+    // 180 deg body flip back), interpolating smoothly through the turn.
+    avatar.rotation.y = Math.PI + player.facing * -1.3 * Math.cos(player.turnCur) + player.turnCur;
     const moving = Math.abs(move) > 0;
     const t = ts / 1000;
 
