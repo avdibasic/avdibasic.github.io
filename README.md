@@ -1,5 +1,5 @@
 # avdibasic.github.io
 
-This is the GitHub Page for **Tarik Avdibašić**, a penetration tester and security researcher.
+My personal portfolio and blog.
 
-Visit [avdibasic.github.io](https://avdibasic.github.io).
+Visit my site: **[avdibasic.github.io](https://avdibasic.github.io)**
