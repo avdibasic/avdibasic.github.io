@@ -807,7 +807,9 @@
 
   function ufoArrive() {
     const H = UFO_HOVER();
-    ufo.from = new THREE.Vector3(-34, 30, H.z - 40); ufo.to = H;
+    // Start just above the hover spot (not far away) so it is prominent at once and
+    // drops straight in, instead of taking seconds to travel in from the horizon.
+    ufo.from = new THREE.Vector3(H.x + 2.5, H.y + 12, H.z - 3); ufo.to = H;
     ufo.group.position.copy(ufo.from); ufo.group.visible = true;
     ufo.state = "arrive"; ufo.t = 0;
   }
@@ -823,7 +825,7 @@
     g.rotation.y += dt * (ufo.state === "leave" ? 2.2 : 0.7);
     ufo.lights.forEach((l, i) => { l.material.emissiveIntensity = 0.35 + 1.3 * Math.max(0, Math.sin(t * 5 - i * 0.6)); });
     if (ufo.state === "arrive") {
-      ufo.t = Math.min(1, ufo.t + dt / 2.8);
+      ufo.t = Math.min(1, ufo.t + dt / 0.85);
       const k = ease.out(ufo.t);
       g.position.lerpVectors(ufo.from, ufo.to, k);
       g.position.y = ufo.from.y + (ufo.to.y - ufo.from.y) * ease.inOut(ufo.t);
@@ -974,23 +976,31 @@
     else if (move) player.targetFacing = 0;
 
     const SPEED = player.auto > 0 ? 7 : 9;
+    const prevZ = player.z;
     player.z = clamp(player.z + move * SPEED * dt, WALK_MIN, WALK_MAX);
+    // Only count as moving if the clamp actually let us move. At either end of the
+    // road, holding the key no longer changes z, so the walk animation (and the
+    // apparent scrolling it causes) stops instead of marching in place.
+    const movedReal = Math.abs(player.z - prevZ) > 1e-4;
     if (ufo.done && ufo.state === "hidden" && player.z > WALK_MIN + 18) ufo.done = false;
-    if (move) player.bob += dt * 10;
+    if (movedReal) player.bob += dt * 10;
 
     player.facing += (player.targetFacing - player.facing) * Math.min(1, dt * 8);
     if (player.facing < -0.25) { const s = nearestOnSide(-1); if (s && s !== selected) selectStop(s); }
     else if (player.facing > 0.25) { const s = nearestOnSide(1); if (s && s !== selected) selectStop(s); }
 
     avatar.position.z += (player.z - avatar.position.z) * Math.min(1, dt * 10);
-    if (ufo.group && ufo.state === "hidden" && !ufo.done && player.z <= WALK_MIN + 0.001 && avatar.position.z - WALK_MIN < 0.12) ufoArrive();
+    // Fire the moment the end of the road is reached (player.z is clamped there at
+    // once), rather than waiting for the avatar to visually catch up, so the UFO
+    // starts arriving with no standing-around delay.
+    if (ufo.group && ufo.state === "hidden" && !ufo.done && player.z <= WALK_MIN + 0.001) ufoArrive();
     player.turnCur += (player.turn - player.turnCur) * Math.min(1, dt * 7);
     updateHud();
     // Multiply the look-turn by cos(turnCur) so left/right stay consistent from the
     // viewer's side: cos(0)=1 facing forward, cos(PI)=-1 facing backward (mirrors the
     // 180 deg body flip back), interpolating smoothly through the turn.
     avatar.rotation.y = Math.PI + player.facing * -1.3 * Math.cos(player.turnCur) + player.turnCur;
-    const moving = Math.abs(move) > 0;
+    const moving = movedReal;
     const t = ts / 1000;
 
     avatar.position.y = reduceMotion ? 0 : (Math.sin(t * 2) * 0.03 + Math.sin(player.bob) * 0.05 * (moving ? 1 : 0));
