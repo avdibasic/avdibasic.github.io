@@ -254,13 +254,19 @@ code, kbd {
   background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm);
   padding: .08em .35em;
 }
-.research { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
-.rcard { background: var(--surface); padding: 1.5rem; display: flex; flex-direction: column; gap: .6rem; }
-.rcard .top { display: flex; justify-content: space-between; gap: 1rem; font-family: var(--mono); font-size: var(--step--1); color: var(--muted); }
-.rcard h3 { font-size: var(--step-1); line-height: 1.3; margin: .2rem 0 0; }
-.rcard p { color: var(--muted); margin: 0; }
-.rcard-more { margin-top: .4rem; font-family: var(--mono); font-size: var(--step--1); color: var(--accent); }
+.research { display: flex; flex-direction: column; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.rcard { background: var(--surface); padding: 1.75rem; display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); gap: 2rem; align-items: start; transition: background .15s ease; }
+a.rcard:hover { background: var(--surface-2); }
+.rcard-meta { display: flex; flex-direction: column; gap: .45rem; font-family: var(--mono); font-size: var(--step--1); color: var(--muted); }
+.rcard-meta .area { color: var(--text); }
+.rcard-body { display: flex; flex-direction: column; gap: .55rem; }
+.rcard h3 { font-size: var(--step-1); line-height: 1.3; margin: 0; }
+.rcard p { color: var(--muted); margin: 0; max-width: 68ch; line-height: 1.6; }
+.rcard-more { margin-top: .3rem; font-family: var(--mono); font-size: var(--step--1); color: var(--accent); }
 .rcard:hover .rcard-more { text-decoration: underline; }
+@media (max-width: 680px) {
+  .rcard { grid-template-columns: 1fr; gap: .85rem; padding: 1.4rem 1.3rem; }
+}
 .state { display: inline-flex; align-items: center; gap: .4rem; }
 .state::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .state.published { color: var(--signal); }
@@ -438,11 +444,11 @@ code, kbd {
   * { scroll-behavior: auto !important; }
 }
 .cv { margin: 2.6rem 0 1rem;
-  --cv-work: #f2b33d; --cv-edu: #7aa2ff; --cv-cert: #5fd4c4;
+  --cv-work: #f2b33d; --cv-edu: #7aa2ff; --cv-cert: #5fd4c4; --cv-research: #ff6b82;
   --cv-ink: #eef2fb; --cv-sub: #8792ab; --cv-card: #111a2c; --cv-edge: rgba(255,255,255,.08);
   --cv-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--sans); }
 :root[data-theme="light"] .cv {
-  --cv-work: #8a5200; --cv-edu: #2563a8; --cv-cert: #0f766e;
+  --cv-work: #8a5200; --cv-edu: #2563a8; --cv-cert: #0f766e; --cv-research: #c0334e;
   --cv-ink: #141b2b; --cv-sub: #56607a; --cv-card: #ffffff; --cv-edge: rgba(0,0,0,.08); }
 .cv-head { margin-bottom: 1.1rem; }
 .cv-badge { font-family: var(--cv-sans); font-size: .62rem; font-weight: 600; letter-spacing: .06em; vertical-align: middle;
@@ -476,6 +482,7 @@ code, kbd {
 .cvp-kind--work { color: var(--cv-work); }
 .cvp-kind--edu { color: var(--cv-edu); }
 .cvp-kind--cert { color: var(--cv-cert); }
+.cvp-kind--research { color: var(--cv-research); }
 .cvp-card h3 { margin: 0 0 .35rem; font-size: 1.35rem; font-weight: 600; line-height: 1.2; letter-spacing: -.015em; color: var(--cv-ink); }
 .cvp-meta { font-weight: 500; font-size: .875rem; color: var(--cv-ink); }
 .cvp-dates { font-size: .8125rem; color: var(--cv-sub); margin-top: .2rem; }
@@ -541,6 +548,7 @@ a.cv-ufo__btn { text-decoration: none; }
 .cvp-card p { margin: 1rem 0 0; color: var(--cv-sub); font-size: .875rem; line-height: 1.6; }
 .cvp-card a { display: inline-block; margin-top: 1rem; font-size: .875rem; font-weight: 500; color: var(--cv-cert); text-decoration: none; }
 .cvp-card a:hover { text-decoration: underline; }
+.cvp-research a { color: var(--cv-research); }
 .cvp-tags { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: 1rem; }
 .cvp-tags span { font-family: var(--cv-sans); font-size: .72rem; color: var(--cv-sub); background: color-mix(in srgb, var(--cv-ink) 6%, transparent); border-radius: 99px; padding: .2rem .6rem; }
 .cvp-card { padding: 0; }

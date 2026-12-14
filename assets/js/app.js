@@ -175,20 +175,28 @@
   function renderResearch() {
     $("#research").innerHTML = S.research.map((r) => {
       const cls = r.status.replace(/\s+/g, "-");
-      const inner = `
-        <div class="top"><span>${esc(r.area)} / ${esc(r.year)}</span><span class="state ${esc(cls)}">${esc(r.status)}</span></div>
-        <h3>${esc(r.title)}</h3>
-        <p>${esc(r.summary)}</p>`;
-      if (r.body) return `<a class="rcard" href="#research/${esc(r.slug)}" style="text-decoration:none">${inner}<span class="rcard-more">Read the full write-up &rarr;</span></a>`;
+      const meta = `
+        <div class="rcard-meta">
+          <span class="area">${esc(r.area)}</span>
+          <span>${r.date ? esc(fmtDate(r.date)) : esc(r.year)}</span>
+          <span class="state ${esc(cls)}">${esc(r.status)}</span>
+        </div>`;
+      const body = (more) => `
+        <div class="rcard-body">
+          <h3>${esc(r.title)}</h3>
+          <p>${esc(r.summary)}</p>
+          ${more ? `<span class="rcard-more">Read the full write-up &rarr;</span>` : ""}
+        </div>`;
+      if (r.body) return `<a class="rcard" href="#research/${esc(r.slug)}" style="text-decoration:none">${meta}${body(true)}</a>`;
       return r.url
-        ? `<a class="rcard" href="${esc(r.url)}" target="_blank" rel="noopener" style="text-decoration:none">${inner}</a>`
-        : `<div class="rcard">${inner}</div>`;
+        ? `<a class="rcard" href="${esc(r.url)}" target="_blank" rel="noopener" style="text-decoration:none">${meta}${body(false)}</a>`
+        : `<div class="rcard">${meta}${body(false)}</div>`;
     }).join("");
   }
 
   function renderResearchArticle(slug) {
     const r = (S.research || []).find((x) => x.slug === slug);
-    const meta = r ? [r.area, r.year, r.status].filter(Boolean).join(" / ") : "";
+    const meta = r ? [r.area, r.date ? fmtDate(r.date) : r.year, r.status].filter(Boolean).join(" / ") : "";
     $("#article").innerHTML = r && r.body ? `
       <a class="btn back" href="#research">Back to research</a>
       <div class="meta">${esc(meta)}${r.body ? " / " + readTime(r.body) + " min read" : ""}</div>

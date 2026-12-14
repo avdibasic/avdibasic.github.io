@@ -8,7 +8,9 @@ window.SITE = {
       "cve-2013-3900-winverifytrust.md",
       "apple-ai-agents-full-disk-access.md"
     ],
-    research: ["fuxa-scada-insecure-by-design.md"]
+    research: [
+      "fuxa-scada-insecure-by-design.md"
+    ]
   },
   handle: "avdibasic",
   name: "Tarik Avdibašić",
@@ -65,6 +67,12 @@ window.SITE = {
       detail: "I attended only the first semester here, passing courses worth 22.5 ECTS, before deciding that my passion lay more in cybersecurity. The programme covers the development of artificial intelligence, statistics and the applied use of both in real-world settings." },
     { degree: "BSc Business Software Development", org: "FH Campus 02", place: "Graz, Austria", from: "Oct 2019", to: "Sep 2022", note: "Average Grade 1.60",
       detail: "A dual bachelor's programme. The first two semesters are full time, and from the third through the sixth semester it runs in a dual format that alternates between study and employment. Delivered in collaboration with FH JOANNEUM and TU Graz in the first year, it covers software engineering, business informatics, information technology and business administration, rounded out with project management, personality development and languages." }
+  ],
+
+  research_stops: [
+    { title: "FUXA SCADA: insecure by design", org: "OT / ICS vulnerability research", from: "Nov 2026",
+      slug: "fuxa-scada-insecure-by-design",
+      blurb: "Vulnerability research into FUXA, an open source web SCADA and HMI system. A crafted project import or logo upload runs attacker JavaScript in the session, and from there reaches an attacker-controlled reverse shell on the server." }
   ],
 
   certs: [

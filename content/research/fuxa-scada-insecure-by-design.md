@@ -3,7 +3,7 @@ title: "When the project file is the payload: two insecure-by-design flaws in FU
 area: "OT / ICS · Web HMI/SCADA"
 status: "disclosed"
 year: "2026"
-date: 2026-11-24
+date: 2026-12-03
 tags: fuxa, scada, ot, xss, rce, security
 summary: FUXA is a capable open-source web HMI/SCADA that shows up in real OT environments. The problem is that it treats project and resource files as trusted code instead of data. Two insecure-by-design flaws let one administrator opening an untrusted project or SVG hand an attacker the admin session, and with it a path to server-side RCE and control of the process the HMI is bound to.
 ---

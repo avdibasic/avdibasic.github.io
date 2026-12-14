@@ -36,15 +36,24 @@
     expires: c.expires, learned: c.learned, url: c.url, group: c.group
   })).filter((s) => s.t);
 
-  const leftStops = works.concat(edus).sort((a, b) => a.t - b.t);
+  const researches = (S.research_stops || []).map((r) => ({
+    kind: "research", t: frac(r.from) ?? NOW,
+    title: r.title, org: r.org, from: r.from, blurb: r.blurb, slug: r.slug
+  })).filter((s) => s.t);
+
+  const leftStops = works.concat(edus).concat(researches).sort((a, b) => a.t - b.t);
   const rightStops = certs.slice().sort((a, b) => a.t - b.t);
   if (!leftStops.length && !rightStops.length) return;
 
   const SEG = 13, START_Z = -8, SIDE_X = 7.2;
   const laneZ = (i) => START_Z - i * SEG;
-  leftStops.forEach((s, i) => { s.z = laneZ(i); s.side = -1; });
-  rightStops.forEach((s, i) => { s.z = laneZ(i); s.side = 1; });
-  const maxIndex = Math.max(leftStops.length, rightStops.length);
+  leftStops.forEach((s) => { s.side = -1; });
+  rightStops.forEach((s) => { s.side = 1; });
+  // Position every stop along the road by its true date, so the road reads
+  // chronologically across both lanes (oldest nearest the start).
+  const timeline = leftStops.concat(rightStops).sort((a, b) => a.t - b.t);
+  timeline.forEach((s, i) => { s.z = laneZ(i); });
+  const maxIndex = timeline.length;
   const ROAD_END = laneZ(maxIndex) - 10;
   const WALK_MIN = ROAD_END + 4, WALK_MAX = 6;
 
@@ -70,11 +79,11 @@
     colorsDark = !light;
     return light ? {
       bg: 0xeef1f6, fog: 0xdfe4ee, road: 0x9aa3b6, roadEdge: 0x2fb3a0,
-      ground: 0xe4e8f0, work: 0xb9741a, cert: 0x0f766e, edu: 0x2563a8,
+      ground: 0xe4e8f0, work: 0xb9741a, cert: 0x0f766e, edu: 0x2563a8, research: 0xc0334e,
       sign: 0xd4dae6, signInk: 0x141b2b, lamp: 0xffcf7a, avatar: 0x1f2740
     } : {
       bg: 0x0a0f1c, fog: 0x0a0f1c, road: 0x121a2c, roadEdge: 0x2a3a5e,
-      ground: 0x0b1424, work: 0xf2b33d, cert: 0x5fd4c4, edu: 0x7aa2ff,
+      ground: 0x0b1424, work: 0xf2b33d, cert: 0x5fd4c4, edu: 0x7aa2ff, research: 0xff6b82,
       sign: 0x1a2438, signInk: 0xeef2fb, lamp: 0xffe2b0, avatar: 0xdce6f5
     };
   }
@@ -147,7 +156,12 @@
   function textPlaque(text, colorHex) {
     const c = document.createElement("canvas"); c.width = 1024; c.height = 160;
     const x = c.getContext("2d");
-    x.font = "600 64px " + UI_FONT; spaced(x, 16); x.textAlign = "center"; x.textBaseline = "middle";
+    let fontPx = 64;
+    const setFont = () => { x.font = "600 " + fontPx + "px " + UI_FONT; spaced(x, 16); };
+    setFont();
+    const maxW = 952;
+    while (fontPx > 26 && x.measureText(text).width > maxW) { fontPx -= 2; setFont(); }
+    x.textAlign = "center"; x.textBaseline = "middle";
     x.shadowColor = colorsDark ? "rgba(0,0,0,0.65)" : "rgba(255,255,255,0.8)"; x.shadowBlur = 18;
     x.fillStyle = colorsDark ? "#eef2fb" : "#141b2b"; x.fillText(text, 512, 70);
     x.shadowBlur = 0; spaced(x, 0);
@@ -559,7 +573,7 @@
       g2.rotation.x = -Math.PI / 2; g2.position.set(x, 0.035, ROAD_END / 2); scene.add(g2);
     });
 
-    addSideHeader("WORK & STUDY", -1, P.work);
+    addSideHeader("WORK · STUDY · RESEARCH", -1, P.work);
     addSideHeader("CERTIFICATIONS", 1, P.cert);
 
     leftStops.forEach((s) => addMarker(s, P));
@@ -584,16 +598,17 @@
   }
 
   function addSideHeader(text, side, colorHex) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 0.84),
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 0.8),
       new THREE.MeshBasicMaterial({ map: textPlaque(text, colorHex), transparent: true, depthWrite: false }));
-
-    m.position.set(side * (SIDE_X - 0.4), 4.3, START_Z + 5);
-    m.rotation.y = side < 0 ? Math.PI * 0.12 : -Math.PI * 0.12;
+    // Sit the banner inward from the lane so it stays fully inside the canvas
+    // (the side panel narrows the view on the right).
+    m.position.set(side * (SIDE_X - 1.7), 4.5, START_Z + 1);
+    m.rotation.y = side < 0 ? Math.PI * 0.1 : -Math.PI * 0.1;
     scene.add(m);
   }
 
   function addMarker(s, P) {
-    const accent = s.kind === "work" ? P.work : s.kind === "edu" ? P.edu : P.cert;
+    const accent = s.kind === "work" ? P.work : s.kind === "edu" ? P.edu : s.kind === "research" ? P.research : P.cert;
     const group = new THREE.Group();
     group.position.set(s.side * SIDE_X, 0, s.z);
     group.rotation.y = s.side * -0.95;
@@ -613,9 +628,9 @@
       new THREE.LineBasicMaterial({ color: colorsDark ? 0x3a4252 : 0x8d95a3, transparent: true, opacity: 0.8 }));
     frame.position.copy(bezel.position); group.add(frame);
 
-    const tag = s.kind === "cert" ? "Certification" + (s.short ? " · " + s.short : "") : (s.kind === "edu" ? "Education" : (s.present ? "Experience · Now" : "Experience"));
-    const sub = s.kind === "cert" ? ((s.issued || "") + (s.expires ? " – " + s.expires : "")) : ((s.from || "") + (s.to ? " – " + s.to : ""));
-    const org = s.kind === "cert" ? (s.org || "") : [s.org, s.place].filter(Boolean).join(" · ");
+    const tag = s.kind === "cert" ? "Certification" + (s.short ? " · " + s.short : "") : (s.kind === "edu" ? "Education" : s.kind === "research" ? "Research" : (s.present ? "Experience · Now" : "Experience"));
+    const sub = s.kind === "cert" ? ((s.issued || "") + (s.expires ? " – " + s.expires : "")) : s.kind === "research" ? (s.from || "") : ((s.from || "") + (s.to ? " – " + s.to : ""));
+    const org = s.kind === "cert" ? (s.org || "") : s.kind === "research" ? (s.org || "") : [s.org, s.place].filter(Boolean).join(" · ");
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH),
       new THREE.MeshBasicMaterial({ map: makeSignTexture({ tag, title: s.title, org, sub }, accent), transparent: true }));
     screen.position.set(0, CY, 0.047); group.add(screen);
@@ -916,14 +931,19 @@
     if (!panelEl) return;
     if (!stop) {
       panelEl.innerHTML = `<div class="cvp-empty"><span class="cvp-kind">// career road</span>
-        <p>Walk with <kbd>↑</kbd>/<kbd>↓</kbd>. Turn <kbd>←</kbd> toward work &amp; study, <kbd>→</kbd> toward certifications. Details appear here.</p></div>`;
+        <p>Walk with <kbd>↑</kbd>/<kbd>↓</kbd>. Turn <kbd>←</kbd> toward work, study &amp; research, <kbd>→</kbd> toward certifications. Details appear here.</p></div>`;
       return;
     }
-    const kindLabel = stop.kind === "work" ? "Experience" : stop.kind === "edu" ? "Education" : "Certification";
+    const kindLabel = stop.kind === "work" ? "Experience" : stop.kind === "edu" ? "Education" : stop.kind === "research" ? "Research" : "Certification";
     const kc = stop.kind;
     let h = `<div class="cvp-card cvp-${kc}">`;
     h += `<span class="cvp-kind cvp-kind--${kc}">${esc(kindLabel)}</span>`;
-    if (kc === "cert") {
+    if (kc === "research") {
+      h += `<h3>${esc(stop.title)}</h3>`;
+      h += `<div class="cvp-meta">${esc(stop.org || "")}${stop.from ? " · " + esc(stop.from) : ""}</div>`;
+      if (stop.blurb) h += `<p>${esc(stop.blurb)}</p>`;
+      if (stop.slug) h += `<a href="#research/${esc(stop.slug)}">Read the full write-up →</a>`;
+    } else if (kc === "cert") {
       h += `<h3>${esc(stop.title)}</h3>`;
       h += `<div class="cvp-meta">${esc(stop.org || "")}${stop.issued ? " · " + esc(stop.issued) : ""}${stop.expires ? " – " + esc(stop.expires) : ""}</div>`;
       if (stop.learned) h += `<p>${esc(stop.learned)}</p>`;
