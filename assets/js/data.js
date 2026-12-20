@@ -9,6 +9,7 @@ window.SITE = {
       "apple-ai-agents-full-disk-access.md"
     ],
     research: [
+      "rusty-teams-prompt-injection-rce.md",
       "portainer-cross-environment-authz-bypass.md",
       "fuxa-scada-insecure-by-design.md"
     ]
@@ -76,7 +77,10 @@ window.SITE = {
       blurb: "Vulnerability research into FUXA, an open source web SCADA and HMI system. A crafted project import or logo upload runs attacker JavaScript in the session, and from there reaches an attacker-controlled reverse shell on the server." },
     { title: "Exploiting an Authorization Bypass in Portainer Stack Migration", org: "Container management vulnerability research", from: "Dec 2026",
       slug: "portainer-cross-environment-authz-bypass",
-      blurb: "A cross-environment authorization bypass in Portainer stack migration. The migrate handler authorized the source environment but not the target, so a low-privilege user could deploy a workload into an environment they were never granted. Reported and fixed (GHSA-26rq-47jh-jrgv)." }
+      blurb: "A cross-environment authorization bypass in Portainer stack migration. The migrate handler authorized the source environment but not the target, so a low-privilege user could deploy a workload into an environment they were never granted. Reported and fixed (GHSA-26rq-47jh-jrgv)." },
+    { title: "Prompt injection in Rusty Teams", org: "AI agent security research", from: "Dec 2026",
+      slug: "rusty-teams-prompt-injection-rce",
+      blurb: "Prompt injection into a delegated coding agent. A nested closing tag escapes the data fence Rusty Teams wraps around Teams messages, so a remote message becomes code execution as the victim." }
   ],
 
   certs: [
