@@ -1,13 +1,13 @@
 // Cyber Odyssey: game loop, rules and interface.
 import * as T from "../vendor/three.min.js";
-import { U, BASE, clamp, lerp, damp, smooth, turn, esc } from "./shared.js?v=47";
-import { Building } from "./building.js?v=47";
-import { Machines } from "./machines.js?v=47";
-import { Actor } from "./actor.js?v=47";
-import { Screens } from "./screens.js?v=47";
-import { View, QUALITY, rain } from "./view.js?v=47";
-import { buildStops, ZONES, KINDS } from "./portfolio.js?v=47";
-import { Sound } from "./audio.js?v=47";
+import { U, BASE, clamp, lerp, damp, smooth, turn, esc } from "./shared.js?v=48";
+import { Building } from "./building.js?v=48";
+import { Machines } from "./machines.js?v=48";
+import { Actor } from "./actor.js?v=48";
+import { Screens } from "./screens.js?v=48";
+import { View, QUALITY, rain } from "./view.js?v=48";
+import { buildStops, ZONES, KINDS } from "./portfolio.js?v=48";
+import { Sound } from "./audio.js?v=48";
 
 const store = { get() { try { return JSON.parse(localStorage.getItem("odyssey") || "{}"); } catch (e) { return {}; } }, set(o) { try { localStorage.setItem("odyssey", JSON.stringify({ ...store.get(), ...o })); } catch (e) {} } };
 const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
@@ -37,14 +37,20 @@ export class Game {
   async load(progress) {
     const qn = this.qn = pickQuality(), q = this.q = { ...QUALITY[qn] }, pause = () => new Promise((r) => setTimeout(r)); let n = 0; const got = (v) => { progress(++n * 0.13); return v; };
     this.canvas = this.root.querySelector("canvas"); this.view = new View(this.canvas, q); const sc = this.view.scene, gltf = new T.GLTFLoader(); gltf.setMeshoptDecoder(T.MeshoptDecoder); const model = (f) => gltf.loadAsync(BASE + "models/" + f).then(got);
-    const [level, moving, hacker] = await Promise.all([fetch(BASE + "level.json?v=47").then((r) => { if (!r.ok) throw new Error("level.json?v=47"); return r.json(); }).then(got), model("moving.glb?v=47"), model("hacker.glb?v=47"), document.fonts?.load ? Promise.race([Promise.all(["700 40px 'Hanken Grotesk'", "600 20px 'Martian Mono'"].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {}) : 0]);
+    const [level, moving, hacker] = await Promise.all([fetch(BASE + "level.json?v=48").then((r) => { if (!r.ok) throw new Error("level.json?v=48"); return r.json(); }).then(got), model("moving.glb?v=48"), model("hacker.glb?v=48"), document.fonts?.load ? Promise.race([Promise.all(["700 40px 'Hanken Grotesk'", "600 20px 'Martian Mono'"].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {}) : 0]);
     const b = this.b = new Building(level, q); this.lamps = level.lamps; await b.load(gltf, sc); got(); b.prepare(); b.signs(); this.view.key.intensity = 0; for (const _ of b.probes(this.view.renderer, q.probe)) await pause(); got();
     this.stops = buildStops(this.S); this.m = new Machines(b, moving); b.addDoors((k) => this.m.make(k, "hall")); this.m.build(); this.screens = new Screens(b, this.stops, q.tv); b.mesh(); await pause();
     this.a = new Actor(hacker, b); this.a.hold(this.m.make("device", "hall")); this.rain = rain(q.rain); sc.add(this.rain); this.places();
     this.ui(); this.reset(); this.input(); new ResizeObserver(() => this.resize()).observe(this.root); this.resize();
     // build every shader now, so that no door opens with a stutter
-    for (const z of Object.keys(b.zones)) { this.a.env(b.zones[z].env); b.show([z]); this.view.renderer.compile(sc, this.view.camera); await pause(); } this.idle();
+    for (const z of Object.keys(b.zones)) { this.a.env(b.zones[z].env); b.show([z]); this.view.renderer.compile(sc, this.view.camera); await pause(); } this.idle(); await this.warm(pause);
     if ("IntersectionObserver" in window) new IntersectionObserver((e) => { this.seen = e[0].isIntersecting; }, { threshold: 0.02 }).observe(this.root); this.seen = true; this.update(0.016); progress(0.99);
+  }
+  // draw every room once behind the loading bar, so that its pictures and shapes are on the graphics card before its door opens
+  async warm(pause) {
+    const v = this.view, c = v.camera, b = this.b, off = []; v.scene.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; off.push(o); } });
+    for (const z of Object.values(b.zones)) { b.show([z.id]); this.a.env(z.env); c.position.copy(z.probe); c.lookAt(z.probe.x, z.probe.y - 0.2, z.probe.z - 4); v.render(0.016, 0); await pause(); }
+    for (const o of off) o.frustumCulled = true; this.a.camInit = false; this.snap = true;
   }
   places() { this.spot = {}; for (const k of this.b.level.key) { const a = (k.r * Math.PI) / 180, d = k.id === "console" || k.id === "hmi" ? 0.85 : 0.62; this.spot[k.id] = { id: k.id, x: k.p[0] + Math.sin(a) * d, z: -k.p[1] + Math.cos(a) * d, face: a, zone: { entry: "outside", office: "hall", server: "office", console: "server", ot: "server", hmi: "ot" }[k.id], at: new T.Vector3(k.p[0], k.p[2], -k.p[1]) }; const s = this.spot[k.id], q = this.b.path(s.x, -s.z, s.x, -s.z)[0]; if (q && Math.hypot(q[0] - s.x, -q[1] - s.z) > 0.3) { s.x = q[0]; s.z = -q[1]; s.face = Math.atan2(-(k.p[0] - s.x), -(-k.p[1] - s.z)); } } } // next to the chair, if one is in the way
   resize() { const w = this.root.clientWidth, h = this.root.clientHeight; if (w && h && (w !== this.view.w || h !== this.view.h)) { this.view.resize(w, h); this.shift(); } }
@@ -126,7 +132,7 @@ export class Game {
   capture(it) { it.open = true; this.found.add(it.s.id); this.score += 500; this.screens.draw(it); this.sound.granted(); this.toast(it.s); this.say(`Access granted: ${it.s.title}`); }
   use(id) { // walk up to a lock and start on it
     const K = KEYS[id]; if (this.hack || this.open.has(id)) return; if (K.need.some((n) => !this.open.has(n))) { this.sound.miss(); this.note("No badge yet", "The admin console in this room has one", "bad"); return; }
-    const s = this.spot[id]; this.a.act = { clip: "type", face: s.face }; this.hack = { id, n: 0, x: 0, dir: 1, t: 0, zone: 0.5, w: 0.2, quick: id === "ot", perfect: true }; this.aim(); this.el.hack.hidden = false; this.el.hackT.textContent = K.verb; this.el.pins.innerHTML = this.hack.quick ? "" : "<i></i><i></i><i></i>"; this.el.hack.classList.toggle("quick", this.hack.quick); this.el.hackH.innerHTML = this.hack.quick ? "Reading badge" : this.tour ? "Working on it" : this.isTouch ? "Tap when the marker is in the bright section" : "Press <kbd>E</kbd> when the marker is in the bright section"; this.toast(null); this.el.help.hidden = true; this.el.cap.classList.remove("on");
+    const s = this.spot[id]; this.a.act = { clip: "type", face: s.face }; this.hack = { id, n: 0, x: 0, dir: 1, t: 0, zone: 0.5, w: 0.2, quick: id === "ot", perfect: true }; this.aim(); this.el.hack.hidden = false; this.el.hackT.textContent = K.verb; this.el.pins.innerHTML = this.hack.quick ? "" : "<i></i><i></i><i></i>"; this.el.hack.classList.toggle("quick", this.hack.quick); this.el.hackH.innerHTML = this.hack.quick ? "Reading badge" : this.tour ? "Working on it" : this.isTouch ? "Press E when the marker is in the bright section" : "Press <kbd>E</kbd> when the marker is in the bright section"; this.toast(null); this.el.help.hidden = true; this.el.cap.classList.remove("on");
   }
   aim() { const h = this.hack; h.w = [0.24, 0.19, 0.15][h.n] || 0.15; h.zone = 0.12 + Math.random() * (0.76 - h.w); this.el.hackZ.style.left = h.zone * 100 + "%"; this.el.hackZ.style.width = h.w * 100 + "%"; }
   hacking(dt) { const h = this.hack; h.t += dt; if (h.quick) { this.el.hackM.style.left = clamp(h.t / 1.1, 0, 1) * 100 + "%"; if (h.t > 1.2) this.endHack(true); return; } h.x += h.dir * dt * (0.62 + h.n * 0.16); if (h.x > 1) { h.x = 1; h.dir = -1; } else if (h.x < 0) { h.x = 0; h.dir = 1; } this.el.hackM.style.left = h.x * 100 + "%"; if (this.tour && h.x > h.zone + h.w * 0.3 && h.x < h.zone + h.w * 0.7) this.tap(); }
@@ -173,6 +179,7 @@ export class Game {
       <button type="button" class="oy-toast" data-e="toast" data-act="open" hidden></button>
       <div class="oy-help" data-e="help" hidden></div>
       <div class="oy-pad" data-e="pad" role="group" aria-label="Walk"><i data-d="u"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7l7 9H5z"/></svg></i><i data-d="l"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7l7 9H5z"/></svg></i><i data-d="r"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7l7 9H5z"/></svg></i><i data-d="d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7l7 9H5z"/></svg></i><button type="button" data-e="run" data-run aria-pressed="false">Run</button></div>
+      <button type="button" class="oy-e" data-e="use" aria-label="Open or hack">E</button>
       <aside class="oy-panel oy-glass" data-e="panel" role="dialog" aria-label="Portfolio record" hidden></aside>
       <div class="oy-index oy-glass" data-e="index" role="dialog" aria-label="All portfolio records" hidden></div>
       <div class="oy-reader" data-e="reader" role="dialog" aria-label="Article" hidden></div>
@@ -183,7 +190,7 @@ export class Game {
     this.root.appendChild(u); this.el = {}; u.querySelectorAll("[data-e]").forEach((e) => { this.el[e.dataset.e] = e; });
     u.addEventListener("click", (e) => { const b = e.target.closest("[data-act],[data-talk],[data-read],[data-stop],[data-go],[data-q]"); if (!b) return; const d = b.dataset; this.sound.click(); if (d.act) this.act(d.act); else if (d.talk) this.answer(d.talk); else if (d.read) this.read(d.read); else if (d.stop) this.panel(this.stops[+d.stop]); else if (d.go) this.travel(this.stops[+d.go]); else if (d.q) { store.set({ quality: d.q }); location.reload(); } });
     this.el.hack.addEventListener("pointerdown", (e) => { e.preventDefault(); this.tap(); });
-    this.el.total.textContent = `of ${this.stops.length} records`; if (this.isTouch) this.root.classList.add("is-touch"); this.plan2d();
+    this.el.total.innerHTML = `of ${this.stops.length}<i> records</i>`; if (this.isTouch) this.root.classList.add("is-touch"); this.plan2d();
   }
   plan2d() { // floor plan, drawn once; the visitor and the open records go on top
     const s = this.mapS = 2.98, c = this.mapC = document.createElement("canvas"); c.width = 240; c.height = 400; const x = c.getContext("2d"); this.mapXY = (a, b) => [120 + a * s, 356 - b * s]; for (const z of this.b.level.zone) { if (z.id === "outside") continue; const [a, b] = this.mapXY(z.b[0], z.b[3]); x.fillStyle = "rgba(255,255,255,.13)"; x.strokeStyle = "rgba(255,255,255,.5)"; x.lineWidth = 1.5; x.fillRect(a, b, (z.b[2] - z.b[0]) * s, (z.b[3] - z.b[1]) * s); x.strokeRect(a, b, (z.b[2] - z.b[0]) * s, (z.b[3] - z.b[1]) * s); }
@@ -193,12 +200,12 @@ export class Game {
     if (!this.el || !this.view.w) return; const e = this.el, set = (k, v) => { if (this["_" + k] !== v || force) { this["_" + k] = v; e[k].textContent = v; } }; set("found", String(this.found.size)); e.traceBar.style.transform = `scaleX(${this.trace.toFixed(3)})`; const hot = this.trace > 0.02; if (hot !== this._hot) { this._hot = hot; e.trace.classList.toggle("on", hot); } e.trace.classList.toggle("lit", !!this.lit);
     if (this.state !== "play") return; if (!((this.fr = (this.fr || 0) + 1) % 3)) this.map(); const v = this.marker(), d = Math.hypot(v.x - this.a.pos.x, v.z - this.a.pos.z), q = v.clone().project(this.view.camera), on = q.z < 1 && Math.abs(q.x) < 0.94 && Math.abs(q.y) < 0.9 && d > 1.6 && !this.hack; e.mark.style.opacity = on ? 1 : 0; if (on) { e.mark.style.transform = `translate(${((q.x * 0.5 + 0.5) * this.view.w).toFixed(1)}px, ${((0.5 - q.y * 0.5) * this.view.h).toFixed(1)}px)`; set("dist", Math.round(d) + " m"); }
   }
-  prompt(t) { const id = t ? (t.key ? "k" + t.key : t.wall ? "wall" : "t" + t.tv.s.id) : ""; const e = this.el.prompt; if (id && !e.hidden && id === this._p) return; if (!id) { if (!e.hidden) e.hidden = true; this._p = ""; return; } if (this.tour) { e.hidden = true; return; } this._p = id; e.innerHTML = `${this.isTouch ? "" : "<kbd>E</kbd> "}${esc(t.key ? KEYS[t.key].verb : t.wall ? "Read the advisory" : "Open the record")}`; e.hidden = false; }
+  prompt(t) { this.el.use.classList.toggle("on", !!t && !this.tour); const id = t ? (t.key ? "k" + t.key : t.wall ? "wall" : "t" + t.tv.s.id) : ""; const e = this.el.prompt; if (id && !e.hidden && id === this._p) return; if (!id) { if (!e.hidden) e.hidden = true; this._p = ""; return; } if (this.tour) { e.hidden = true; return; } this._p = id; e.innerHTML = `${this.isTouch ? "" : "<kbd>E</kbd> "}${esc(t.key ? KEYS[t.key].verb : t.wall ? "Read the advisory" : "Open the record")}`; e.hidden = false; }
   say(t) { this.el.live.textContent = t; }
   note(a, b, k = "") { const n = document.createElement("div"); n.className = "oy-n " + k; n.innerHTML = `<b>${esc(a)}</b><span>${esc(b)}</span>`; this.el.notes.prepend(n); while (this.el.notes.children.length > 2) this.el.notes.lastChild.remove(); setTimeout(() => n.remove(), 3400); }
   caption(z) { const e = this.el.cap; e.innerHTML = `<b>${esc(z.name)}</b><i>${esc(z.line)}</i>`; e.classList.remove("on"); void e.offsetWidth; e.classList.add("on"); }
   toast(s) { const e = this.el.toast; clearTimeout(this.tt); if (!s) { e.hidden = true; return; } if (this.isTouch) { this.el.cap.classList.remove("on"); this.el.help.hidden = true; } this.last = s; const [l, c] = KINDS[s.kind]; e.style.setProperty("--c", c); e.innerHTML = `<span class="oy-eyebrow">Access granted: ${esc(l)}</span><b>${esc(s.title)}</b>${this.tour && !this.isTouch ? "<em><kbd>E</kbd> Open the record</em>" : ""}`; e.hidden = false; e.classList.remove("on"); void e.offsetWidth; e.classList.add("on"); this.tt = setTimeout(() => { e.hidden = true; }, 4200); }
-  help() { const e = this.el.help; e.innerHTML = this.isTouch ? "Walk with the arrows and drag anywhere to look around. Stand in front of a screen to unlock it." : "<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span><span>Mouse to look</span><span><kbd>Shift</kbd> run</span><span><kbd>E</kbd> hack, open</span><span><kbd>Tab</kbd> portfolio</span><span><kbd>T</kbd> guided tour</span>"; e.hidden = false; setTimeout(() => { e.hidden = true; }, 9000); }
+  help() { const e = this.el.help; e.innerHTML = this.isTouch ? "Walk with the arrows and drag anywhere to look around. Press E to hack a lock or open a screen." : "<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span><span>Mouse to look</span><span><kbd>Shift</kbd> run</span><span><kbd>E</kbd> hack, open</span><span><kbd>Tab</kbd> portfolio</span><span><kbd>T</kbd> guided tour</span>"; e.hidden = false; setTimeout(() => { e.hidden = true; }, 9000); }
   setTour(v) { this.tour = v; this.plan = null; if (v) { this.toured = new Set(this.screens.live.filter((i) => i.open)); this.unlock(); } else this.lock(); this.el.tour.setAttribute("aria-pressed", String(v)); this.note(v ? "Guided tour on" : "Guided tour off", v ? "Move at any time to take over" : "You have control"); }
 
   hold() { if (this.going) return; if (this.state === "intro") { this.introT = 9; this.state = "play"; this.root.dataset.state = "play"; } if (this.state === "play") { this.back = "play"; this.setState("held"); this.sound.hush(true); this.keys.clear(); this.stick.on = false; this.unlock(); } else if (this.state === "report") { this.back = "report"; this.el.report.hidden = true; this.setState("held"); } }
@@ -240,6 +247,11 @@ export class Game {
     // the pad: eight directions, and a thumb can slide from one arrow to the next. The middle switches running on and off.
     let id = null; const steer = (e) => { const b = pad.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - 0.5, y = 0.5 - (e.clientY - b.top) / b.height, l = Math.hypot(x, y); if (l < 0.17) { st.x = st.y = 0; } else { const a = Math.round(Math.atan2(y, x) / (Math.PI / 4)) * (Math.PI / 4); st.x = Math.round(Math.cos(a) * 100) / 100; st.y = Math.round(Math.sin(a) * 100) / 100; } st.on = true; show(); };
     const show = () => { const on = { u: st.y > 0.3, d: st.y < -0.3, l: st.x < -0.3, r: st.x > 0.3 }; for (const b of pad.querySelectorAll("[data-d]")) b.classList.toggle("on", !!on[b.dataset.d]); };
+    // E for a thumb: it also works while the other thumb is walking, and stops the lock's marker the moment it is touched
+    const use = this.el.use; let eid = null; const press = () => { if (this.state !== "play") return; const had = this.at || (this.last && !this.el.toast.hidden); this.press("e"); if (!had) this.note("Nothing to open here", "Walk up to a screen or a lock"); };
+    use.addEventListener("pointerdown", (e) => { if (this.state !== "play") return; if (this.hack) { this.tap(); return; } eid = e.pointerId; });
+    use.addEventListener("pointerup", (e) => { if (e.pointerId !== eid) return; eid = null; const b = use.getBoundingClientRect(); if (e.clientX > b.left - 12 && e.clientX < b.right + 12 && e.clientY > b.top - 12 && e.clientY < b.bottom + 12) press(); });
+    use.addEventListener("pointercancel", () => { eid = null; }); use.addEventListener("touchend", (e) => e.preventDefault(), { passive: false }); use.addEventListener("click", (e) => { if (!e.detail) press(); });
     pad.addEventListener("pointerdown", (e) => { e.preventDefault(); if (this.state !== "play" || id !== null) return; if (e.target.closest("[data-run]")) { this.padRun = !this.padRun; this.el.run.setAttribute("aria-pressed", String(this.padRun)); this.sound.click(); return; } id = e.pointerId; try { pad.setPointerCapture(id); } catch (x) {} steer(e); });
     pad.addEventListener("pointermove", (e) => { if (e.pointerId === id && this.state === "play") steer(e); });
     for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) pad.addEventListener(k, (e) => { if (e.pointerId !== id) return; id = null; st.on = false; st.x = st.y = 0; show(); }); this.root.addEventListener("contextmenu", (e) => { if (e.target === c) e.preventDefault(); });

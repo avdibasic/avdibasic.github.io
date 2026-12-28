@@ -1,7 +1,7 @@
 // Everything in the building that moves on its own: security cameras, robot
 // arms and conveyors, the light curtain, keypads and the machine in the core.
 import * as T from "../vendor/three.min.js";
-import { U, clamp, damp, lerp, smooth, turn } from "./shared.js?v=47";
+import { U, clamp, damp, lerp, smooth, turn } from "./shared.js?v=48";
 
 const RAD = Math.PI / 180, L1 = 1.15, L2 = 1.05, ARM = 1.35, SPEED = 0.42, CYCLE = 9, GAP = (SPEED * CYCLE) / 2;
 
@@ -61,7 +61,7 @@ export class Machines {
     }
   }
   curtain() { // red safety beams across the way to the core
-    const g = new T.Group(); const m = this.beam = new T.MeshBasicMaterial({ color: new T.Color(3.2, 0.22, 0.12), transparent: true }); for (let i = 0; i < 9; i++) { const q = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 4.2, 6), m); q.rotation.z = Math.PI / 2; q.position.set(0, 0.25 + i * 0.24, -89.45); q.layers.set(1); g.add(q); } this.beams = g; this.b.zones.ot.group.add(g); this.gate = { on: true, c: [-2.2, 77.35, 2.2, 77.55, 0, 2.5] }; this.b.extra.push(this.gate);
+    const g = new T.Group(); const m = this.beam = new T.MeshBasicMaterial({ color: new T.Color(3.2, 0.22, 0.12), transparent: true }); for (let i = 0; i < 9; i++) { const q = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 4.2, 6), m); q.rotation.z = Math.PI / 2; q.position.set(0, 0.25 + i * 0.24, -89.45); q.layers.set(1); g.add(q); } this.beams = g; this.b.zones.ot.group.add(g); this.gate = { on: true, c: [-2.2, 89.35, 2.2, 89.55, 0, 2.5] }; this.b.extra.push(this.gate);
   }
   setGate(on) { this.gate.on = on; }
 

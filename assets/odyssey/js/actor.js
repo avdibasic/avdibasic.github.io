@@ -1,6 +1,6 @@
 // The hacker: body, clips, walking, and the camera over the shoulder.
 import * as T from "../vendor/three.min.js";
-import { BASE, clamp, damp, lerp, turn } from "./shared.js?v=47";
+import { BASE, clamp, damp, lerp, turn } from "./shared.js?v=48";
 
 export class Actor {
   constructor(gltf, building) {

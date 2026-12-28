@@ -1,7 +1,7 @@
 // The big televisions: each one shows a record of the portfolio.
 import * as T from "../vendor/three.min.js";
-import { U } from "./shared.js?v=47";
-import { KINDS, advisory } from "./portfolio.js?v=47";
+import { U } from "./shared.js?v=48";
+import { KINDS, advisory } from "./portfolio.js?v=48";
 
 const FONT = `"Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`, MONO = `"Martian Mono", ui-monospace, Menlo, monospace`;
 function wrap(x, text, w) { const out = []; let l = ""; for (const k of text.split(" ")) { const q = l ? l + " " + k : k; if (x.measureText(q).width > w && l) { out.push(l); l = k; } else l = q; } out.push(l); return out; }
