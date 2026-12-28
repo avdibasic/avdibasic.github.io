@@ -1,7 +1,7 @@
 // Turns the site's data (assets/js/data.js and the markdown posts) into the
 // stops of the game. Add a job, certificate or write-up there and it gets its
 // own television in the matching room.
-import { esc } from "./shared.js?v=45";
+import { esc } from "./shared.js?v=47";
 
 const MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
 const when = (v) => { const m = String(v || "").match(/([A-Za-z]{3})[a-z]*\s+(\d{4})/); return m ? +m[2] + (MON[m[1].toLowerCase()] ?? 0) / 12 : 0; };
@@ -18,20 +18,20 @@ export const ZONES = {
   certs: { name: "Certifications", line: "Every exam, on the wall" },
   lab: { name: "The lab", line: "Tools, method, field notes and research" },
   office: { name: "IT office", line: "Office networks and web applications" },
-  server: { name: "Server room", line: "Research on platforms and developer tools" },
+  server: { name: "Server room", line: "Research on container platforms" },
   ot: { name: "OT production", line: "Research on industrial control software" },
   core: { name: "AI core", line: "It knew you were coming" }
 };
-export const KINDS = { about: ["Profile", "#e9edf3"], work: ["Experience", "#f0b35a"], edu: ["Education", "#8fb4ff"], cert: ["Certification", "#74d3bd"], duty: ["What I do", "#8fd8ff"], research: ["Research", "#ff8f86"], notes: ["Writing", "#c9b8ff"], tools: ["Toolkit", "#e9edf3"] };
+export const KINDS = { about: ["Profile", "#e9edf3"], work: ["Experience", "#f0b35a"], edu: ["Education", "#8fb4ff"], cert: ["Certification", "#74d3bd"], duty: ["What I do", "#8fd8ff"], research: ["Research", "#ff8f86"], advisory: ["Security advisory", "#ff8f86"], notes: ["Writing", "#c9b8ff"], tools: ["Toolkit", "#e9edf3"] };
 
-const ORDER = ["about", "edu", "work", "cert", "tools", "duty_office", "duty_server", "research_it", "duty_ot", "research_ot", "duty_core"], INDUSTRIAL = /SCADA|HMI|PLC|flow runtime|industrial|\bI?I?oT\b|\bOT\b/i;
+const ORDER = ["about", "edu", "work", "cert", "tools", "duty_office", "duty_server", "research_it", "duty_ot", "research_ot", "duty_core", "research_ai"], AI = /\bAI\b|\bLLM\b|prompt injection/i, INDUSTRIAL = /SCADA|HMI|PLC|flow runtime|industrial|\bI?I?oT\b|\bOT\b/i;
 export function buildStops(S) {
   const out = [];
   (S.experience || []).forEach((e) => out.push({ kind: "work", t: when(e.from), title: e.role, sub: e.org, meta: `${e.from} to ${e.to}`, place: e.place, short: e.org.split(" ")[0], html: () => `<p>${esc(e.blurb)}</p>${chips(e.tags)}` }));
   (S.education || []).forEach((e) => out.push({ kind: "edu", t: when(e.from), title: e.degree, sub: e.org, meta: `${e.from} to ${e.to}`, place: e.place, short: e.degree.split(" ")[0], html: () => `${e.note ? `<p class="oy-note">${esc(e.note)}</p>` : ""}<p>${esc(e.detail)}</p>` }));
   (S.certs || []).forEach((c) => out.push({ kind: "cert", t: when(c.issued), title: c.name, sub: c.issuer, meta: `Issued ${c.issued}${c.expires ? `, valid to ${c.expires}` : ""}`, short: c.short, html: () => `<p>${esc(c.learned)}</p>${c.id ? `<p class="oy-note">Credential ID ${esc(c.id)}</p>` : ""}${c.url ? `<div class="oy-row">${link(c.url, "Verify credential")}</div>` : ""}` }));
-  (S.research_stops || []).forEach((r) => out.push({ kind: "research", t: when(r.from), title: r.title, sub: r.org, meta: r.from, short: r.title.match(/FUXA|Portainer|Rusty Teams/)?.[0] || r.title.split(" ").pop(), html: () => `<p>${esc(r.blurb)}</p>${r.slug ? `<div class="oy-row"><button class="oy-btn" type="button" data-read="research/${esc(r.slug)}">Read the full write-up</button></div>` : ""}` }));
-  out.forEach((s) => { s.room = s.kind === "research" ? (INDUSTRIAL.test(`${s.title} ${s.sub}`) ? "research_ot" : "research_it") : s.kind; });
+  (S.research_stops || []).forEach((r) => out.push({ kind: "research", advisory: r.advisory, t: when(r.from), title: r.title, sub: r.org, meta: r.from, short: r.title.match(/FUXA|Portainer|Rusty Teams/)?.[0] || r.title.split(" ").pop(), html: () => `<p>${esc(r.blurb)}</p>${r.slug ? `<div class="oy-row"><button class="oy-btn" type="button" data-read="research/${esc(r.slug)}">Read the full write-up</button></div>` : ""}` }));
+  out.forEach((s) => { s.room = s.kind === "research" ? (AI.test(`${s.title} ${s.sub}`) ? "research_ai" : INDUSTRIAL.test(`${s.title} ${s.sub}`) ? "research_ot" : "research_it") : s.kind; });
 
   // boards that say what the work in each room is, from "duties" in data.js
   (S.duties || []).forEach((d) => out.push({ kind: "duty", room: `duty_${d.room}`, title: d.title, sub: d.sub, meta: "On the job", short: "", points: d.points.map((p) => p[0]), html: () => `<ul class="oy-points">${d.points.map((p) => `<li><b>${esc(p[0])}</b><span>${esc(p[1])}</span></li>`).join("")}</ul>${chips(d.tools)}${d.read ? `<div class="oy-row"><button class="oy-btn" type="button" data-read="research/${esc(d.read)}">${esc(d.readLabel)}</button></div>` : ""}` }));
@@ -50,3 +50,6 @@ export function buildStops(S) {
   return all;
 }
 export const contactLinks = (S) => S.links || {};
+
+// the advisory on the server room wall: opens like a record, but does not count as one
+export const advisory = (a) => ({ wall: true, kind: "advisory", title: a.title, sub: a.org, meta: a.id, html: () => `<p>${esc(a.blurb)}</p><div class="oy-row">${link(a.repo, "Open the repository")}${link(a.official, "Official advisory")}</div><dl class="oy-facts">${a.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` });

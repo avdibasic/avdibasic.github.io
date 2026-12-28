@@ -1,6 +1,6 @@
 // All sound is synthesised in the browser: rain, room tone, server fans, the
 // production hall, footsteps, doors, a slow pad underneath and interface tones.
-import { clamp } from "./shared.js?v=45";
+import { clamp } from "./shared.js?v=47";
 export class Sound {
   constructor() { this.on = true; this.c = null; }
   start() {

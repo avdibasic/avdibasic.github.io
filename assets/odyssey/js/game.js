@@ -1,13 +1,13 @@
 // Cyber Odyssey: game loop, rules and interface.
 import * as T from "../vendor/three.min.js";
-import { U, BASE, clamp, lerp, damp, smooth, turn, esc } from "./shared.js?v=45";
-import { Building } from "./building.js?v=45";
-import { Machines } from "./machines.js?v=45";
-import { Actor } from "./actor.js?v=45";
-import { Screens } from "./screens.js?v=45";
-import { View, QUALITY, rain } from "./view.js?v=45";
-import { buildStops, ZONES, KINDS } from "./portfolio.js?v=45";
-import { Sound } from "./audio.js?v=45";
+import { U, BASE, clamp, lerp, damp, smooth, turn, esc } from "./shared.js?v=47";
+import { Building } from "./building.js?v=47";
+import { Machines } from "./machines.js?v=47";
+import { Actor } from "./actor.js?v=47";
+import { Screens } from "./screens.js?v=47";
+import { View, QUALITY, rain } from "./view.js?v=47";
+import { buildStops, ZONES, KINDS } from "./portfolio.js?v=47";
+import { Sound } from "./audio.js?v=47";
 
 const store = { get() { try { return JSON.parse(localStorage.getItem("odyssey") || "{}"); } catch (e) { return {}; } }, set(o) { try { localStorage.setItem("odyssey", JSON.stringify({ ...store.get(), ...o })); } catch (e) {} } };
 const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
@@ -37,7 +37,7 @@ export class Game {
   async load(progress) {
     const qn = this.qn = pickQuality(), q = this.q = { ...QUALITY[qn] }, pause = () => new Promise((r) => setTimeout(r)); let n = 0; const got = (v) => { progress(++n * 0.13); return v; };
     this.canvas = this.root.querySelector("canvas"); this.view = new View(this.canvas, q); const sc = this.view.scene, gltf = new T.GLTFLoader(); gltf.setMeshoptDecoder(T.MeshoptDecoder); const model = (f) => gltf.loadAsync(BASE + "models/" + f).then(got);
-    const [level, moving, hacker] = await Promise.all([fetch(BASE + "level.json?v=45").then((r) => { if (!r.ok) throw new Error("level.json?v=45"); return r.json(); }).then(got), model("moving.glb?v=45"), model("hacker.glb?v=45"), document.fonts?.load ? Promise.race([Promise.all(["700 40px 'Hanken Grotesk'", "600 20px 'Martian Mono'"].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {}) : 0]);
+    const [level, moving, hacker] = await Promise.all([fetch(BASE + "level.json?v=47").then((r) => { if (!r.ok) throw new Error("level.json?v=47"); return r.json(); }).then(got), model("moving.glb?v=47"), model("hacker.glb?v=47"), document.fonts?.load ? Promise.race([Promise.all(["700 40px 'Hanken Grotesk'", "600 20px 'Martian Mono'"].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {}) : 0]);
     const b = this.b = new Building(level, q); this.lamps = level.lamps; await b.load(gltf, sc); got(); b.prepare(); b.signs(); this.view.key.intensity = 0; for (const _ of b.probes(this.view.renderer, q.probe)) await pause(); got();
     this.stops = buildStops(this.S); this.m = new Machines(b, moving); b.addDoors((k) => this.m.make(k, "hall")); this.m.build(); this.screens = new Screens(b, this.stops, q.tv); b.mesh(); await pause();
     this.a = new Actor(hacker, b); this.a.hold(this.m.make("device", "hall")); this.rain = rain(q.rain); sc.add(this.rain); this.places();
@@ -65,6 +65,7 @@ export class Game {
     this.root.classList.add("is-live"); document.documentElement.classList.add("oy-lock"); this.reset(); this.resize(); this.sound.start(); this.sound.mute(!!store.get().mute); this.tour = !!tour; this.a.place(START.outside[0], START.outside[1], 0); this.a.pitch = 0.08; this.introT = 0; this.setState("intro"); this.shift(); this.snap = true; this.canvas.focus({ preventScroll: true }); this.el.tour.setAttribute("aria-pressed", String(this.tour)); this.lock();
     if (!this.pushed) { this.pushed = true; history.pushState({ odyssey: 1 }, ""); }
   }
+  touch() { if (this.isTouch) return; this.isTouch = true; this.root.classList.add("is-touch"); } // a laptop with a touch screen
   setState(s) { this.state = s; this.root.dataset.state = s; }
   lock() { if (this.isTouch || this.tour || !this.canvas.requestPointerLock) return; try { const p = this.canvas.requestPointerLock(); p?.catch?.(() => {}); } catch (e) {} }
   unlock() { if (document.pointerLockElement === this.canvas) { this.freeing = true; document.exitPointerLock(); } }
@@ -88,7 +89,7 @@ export class Game {
   }
   control(dt) {
     const k = this.keys, h = (...a) => a.some((q) => k.has(q)); let x = (h("d", "arrowright") ? 1 : 0) - (h("a", "arrowleft") ? 1 : 0), y = (h("w", "arrowup") ? 1 : 0) - (h("s", "arrowdown") ? 1 : 0), run = h("shift"), lx = 0, ly = 0; const a = this.a;
-    if (this.stick.on) { x = this.stick.x; y = this.stick.y; run = Math.hypot(x, y) > 0.92; }
+    if (this.stick.on) { x = this.stick.x; y = this.stick.y; run = !!this.padRun; }
     const p = navigator.getGamepads && [...navigator.getGamepads()].find((g) => g && g.connected && g.axes.length > 1); if (p) { if (Math.hypot(p.axes[0], p.axes[1]) > 0.16) { x = p.axes[0]; y = -p.axes[1]; } if (Math.hypot(p.axes[2] || 0, p.axes[3] || 0) > 0.16) { lx = p.axes[2]; ly = p.axes[3]; } run = run || p.buttons[7]?.pressed || p.buttons[10]?.pressed; const e = p.buttons[0]?.pressed, s = p.buttons[9]?.pressed; if (e && !this.pE) this.press("e"); if (s && !this.pS) this.press("escape"); this.pE = e; this.pS = s; }
     if (this.state === "finale") return this.walkTo(0, -102.6, dt, 1.6); if (this.stun > 0) return { x: 0, y: 0 };
     if ((x || y || lx) && this.tour) this.setTour(false); if (this.tour) return this.pilot(dt);
@@ -100,7 +101,7 @@ export class Game {
 
   /* ---------- the guided tour ---------- */
   next() { // first thing on the route that has not been done yet
-    const L = []; const tv = (r) => this.screens.live.filter((i) => i.s.room === r && !this.toured?.has(i)).forEach((i) => L.push({ tv: i })), key = (id) => { if (!this.open.has(id)) L.push({ key: id }); }; key("entry"); tv("about"); tv("edu"); tv("work"); tv("cert"); tv("tools"); key("office"); tv("duty_office"); key("server"); tv("research_it"); tv("duty_server"); key("console"); key("ot"); tv("duty_ot"); tv("research_ot"); key("hmi"); tv("duty_core"); return L[0] || { end: 1 };
+    const L = []; const tv = (r) => this.screens.live.filter((i) => i.s.room === r && !this.toured?.has(i)).forEach((i) => L.push({ tv: i })), key = (id) => { if (!this.open.has(id)) L.push({ key: id }); }; key("entry"); tv("about"); tv("edu"); tv("work"); tv("cert"); tv("tools"); key("office"); tv("duty_office"); key("server"); tv("research_it"); tv("duty_server"); key("console"); key("ot"); tv("duty_ot"); tv("research_ot"); key("hmi"); tv("duty_core"); tv("research_ai"); return L[0] || { end: 1 };
   }
   pilot(dt) {
     const a = this.a, p = a.pos; if (this.hack || a.act) { if (a.act?.face !== undefined) a.yaw += turn(a.yaw, a.act.face) * (1 - Math.exp(-3 * dt)); a.pitch = damp(a.pitch, 0.02, 2, dt); return { x: 0, y: 0 }; }
@@ -118,7 +119,7 @@ export class Game {
     if (this.stun > 0) { this.stun -= dt; if (this.stun <= 0) this.respawn(); }
     else { const w = lit ? 0.8 : -0.1; this.trace = clamp(this.trace + w * dt, 0, 1); if (lit && !this.lit) this.sound.tone([[980, 0.05]], "square", 0.03); this.lit = lit; if (this.trace >= 1) { this.traced++; this.score = Math.max(0, this.score - 250); this.stun = 1.5; this.endHack(false); this.sound.alarm(); this.note("Traced", "Security has you. Back to the last door.", "bad"); this.fadeTo = 1; } }
     const it = this.tour && this.plan?.arrived ? this.plan.tv : this.screens.at(p, z, this.a.yaw); for (const s of this.screens.live) { if (s.open) { if (s.scan < 1) s.scan = 1; continue; } s.scan = s === it ? Math.min(1, s.scan + dt / 0.75) : Math.max(0, s.scan - dt * 2); s.sc.material.uniforms.uScan.value = s.scan; if (s.scan >= 1) this.capture(s); }
-    let k = null; for (const id of KEYLIST) { const s = this.spot[id]; if (!this.open.has(id) && s.zone === z && Math.hypot(s.x - p.x, s.z - p.z) < 1.05) k = id; } this.at = this.hack ? null : k ? { key: k } : it && it.open ? { tv: it } : null; if (this.hack) this.hacking(dt);
+    let k = null; for (const id of KEYLIST) { const s = this.spot[id]; if (!this.open.has(id) && s.zone === z && Math.hypot(s.x - p.x, s.z - p.z) < 1.05) k = id; } this.at = this.hack ? null : k ? { key: k } : it && it.open ? { tv: it } : ((w) => (w ? { tv: w, wall: true } : null))(this.screens.atNotice(p, z, this.a.yaw)); if (this.hack) this.hacking(dt);
     this.prompt(this.at); if (z === "core" && p.z < -99.6 && !this.done) this.finale();
   }
   respawn() { const s = START[this.check || "outside"]; this.a.place(s[0], s[1], 0); this.trace = 0; this.lit = false; this.fadeTo = 0; this.snap = true; }
@@ -171,7 +172,7 @@ export class Game {
       <div class="oy-top"><button type="button" data-act="index">Portfolio <kbd>Tab</kbd></button><button type="button" data-act="tour" data-e="tour" aria-pressed="false">Guided tour <kbd>T</kbd></button><button type="button" data-act="pause">Menu <kbd>Esc</kbd></button></div>
       <button type="button" class="oy-toast" data-e="toast" data-act="open" hidden></button>
       <div class="oy-help" data-e="help" hidden></div>
-      <div class="oy-stick" data-e="stick" aria-hidden="true"><i data-e="knob"></i></div>
+      <div class="oy-pad" data-e="pad" role="group" aria-label="Walk"><i data-d="u"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7l7 9H5z"/></svg></i><i data-d="l"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7l7 9H5z"/></svg></i><i data-d="r"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7l7 9H5z"/></svg></i><i data-d="d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7l7 9H5z"/></svg></i><button type="button" data-e="run" data-run aria-pressed="false">Run</button></div>
       <aside class="oy-panel oy-glass" data-e="panel" role="dialog" aria-label="Portfolio record" hidden></aside>
       <div class="oy-index oy-glass" data-e="index" role="dialog" aria-label="All portfolio records" hidden></div>
       <div class="oy-reader" data-e="reader" role="dialog" aria-label="Article" hidden></div>
@@ -192,18 +193,18 @@ export class Game {
     if (!this.el || !this.view.w) return; const e = this.el, set = (k, v) => { if (this["_" + k] !== v || force) { this["_" + k] = v; e[k].textContent = v; } }; set("found", String(this.found.size)); e.traceBar.style.transform = `scaleX(${this.trace.toFixed(3)})`; const hot = this.trace > 0.02; if (hot !== this._hot) { this._hot = hot; e.trace.classList.toggle("on", hot); } e.trace.classList.toggle("lit", !!this.lit);
     if (this.state !== "play") return; if (!((this.fr = (this.fr || 0) + 1) % 3)) this.map(); const v = this.marker(), d = Math.hypot(v.x - this.a.pos.x, v.z - this.a.pos.z), q = v.clone().project(this.view.camera), on = q.z < 1 && Math.abs(q.x) < 0.94 && Math.abs(q.y) < 0.9 && d > 1.6 && !this.hack; e.mark.style.opacity = on ? 1 : 0; if (on) { e.mark.style.transform = `translate(${((q.x * 0.5 + 0.5) * this.view.w).toFixed(1)}px, ${((0.5 - q.y * 0.5) * this.view.h).toFixed(1)}px)`; set("dist", Math.round(d) + " m"); }
   }
-  prompt(t) { const id = t ? (t.key ? "k" + t.key : "t" + t.tv.s.id) : ""; const e = this.el.prompt; if (id && !e.hidden && id === this._p) return; if (!id) { if (!e.hidden) e.hidden = true; this._p = ""; return; } if (this.tour) { e.hidden = true; return; } this._p = id; e.innerHTML = `${this.isTouch ? "" : "<kbd>E</kbd> "}${esc(t.key ? KEYS[t.key].verb : "Open the record")}`; e.hidden = false; }
+  prompt(t) { const id = t ? (t.key ? "k" + t.key : t.wall ? "wall" : "t" + t.tv.s.id) : ""; const e = this.el.prompt; if (id && !e.hidden && id === this._p) return; if (!id) { if (!e.hidden) e.hidden = true; this._p = ""; return; } if (this.tour) { e.hidden = true; return; } this._p = id; e.innerHTML = `${this.isTouch ? "" : "<kbd>E</kbd> "}${esc(t.key ? KEYS[t.key].verb : t.wall ? "Read the advisory" : "Open the record")}`; e.hidden = false; }
   say(t) { this.el.live.textContent = t; }
   note(a, b, k = "") { const n = document.createElement("div"); n.className = "oy-n " + k; n.innerHTML = `<b>${esc(a)}</b><span>${esc(b)}</span>`; this.el.notes.prepend(n); while (this.el.notes.children.length > 2) this.el.notes.lastChild.remove(); setTimeout(() => n.remove(), 3400); }
   caption(z) { const e = this.el.cap; e.innerHTML = `<b>${esc(z.name)}</b><i>${esc(z.line)}</i>`; e.classList.remove("on"); void e.offsetWidth; e.classList.add("on"); }
   toast(s) { const e = this.el.toast; clearTimeout(this.tt); if (!s) { e.hidden = true; return; } if (this.isTouch) { this.el.cap.classList.remove("on"); this.el.help.hidden = true; } this.last = s; const [l, c] = KINDS[s.kind]; e.style.setProperty("--c", c); e.innerHTML = `<span class="oy-eyebrow">Access granted: ${esc(l)}</span><b>${esc(s.title)}</b>${this.tour && !this.isTouch ? "<em><kbd>E</kbd> Open the record</em>" : ""}`; e.hidden = false; e.classList.remove("on"); void e.offsetWidth; e.classList.add("on"); this.tt = setTimeout(() => { e.hidden = true; }, 4200); }
-  help() { const e = this.el.help; e.innerHTML = this.isTouch ? "Left thumb walks, right thumb looks around. Stand in front of a screen to unlock it." : "<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span><span>Mouse to look</span><span><kbd>Shift</kbd> run</span><span><kbd>E</kbd> hack, open</span><span><kbd>Tab</kbd> portfolio</span><span><kbd>T</kbd> guided tour</span>"; e.hidden = false; setTimeout(() => { e.hidden = true; }, 9000); }
+  help() { const e = this.el.help; e.innerHTML = this.isTouch ? "Walk with the arrows and drag anywhere to look around. Stand in front of a screen to unlock it." : "<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span><span>Mouse to look</span><span><kbd>Shift</kbd> run</span><span><kbd>E</kbd> hack, open</span><span><kbd>Tab</kbd> portfolio</span><span><kbd>T</kbd> guided tour</span>"; e.hidden = false; setTimeout(() => { e.hidden = true; }, 9000); }
   setTour(v) { this.tour = v; this.plan = null; if (v) { this.toured = new Set(this.screens.live.filter((i) => i.open)); this.unlock(); } else this.lock(); this.el.tour.setAttribute("aria-pressed", String(v)); this.note(v ? "Guided tour on" : "Guided tour off", v ? "Move at any time to take over" : "You have control"); }
 
   hold() { if (this.going) return; if (this.state === "intro") { this.introT = 9; this.state = "play"; this.root.dataset.state = "play"; } if (this.state === "play") { this.back = "play"; this.setState("held"); this.sound.hush(true); this.keys.clear(); this.stick.on = false; this.unlock(); } else if (this.state === "report") { this.back = "report"; this.el.report.hidden = true; this.setState("held"); } }
   resume() { for (const k of ["panel", "pause", "index", "reader"]) this.el[k].hidden = true; if (this.state === "held") { this.setState(this.back || "play"); if (this.back === "report") this.el.report.hidden = false; else this.lock(); this.sound.hush(false); this.canvas.focus({ preventScroll: true }); } }
   panel(s) {
-    if (!s) return; this.hold(); this.el.index.hidden = true; this.el.pause.hidden = true; const e = this.el.panel, [l, c] = KINDS[s.kind]; this.cur = s; e.style.setProperty("--c", c); const n = this.stops.length; e.innerHTML = `<div class="oy-scroll"><p class="oy-eyebrow">${esc(l)}</p><h3>${esc(s.title)}</h3><p class="oy-sub">${esc(s.sub)}${s.place ? `<br>${esc(s.place)}` : ""}</p><p class="oy-meta">${esc(s.meta)}</p>${s.html()}</div><footer><button class="oy-btn" type="button" data-stop="${(s.i + n - 1) % n}" aria-label="Previous record">Previous</button><button class="oy-btn" type="button" data-stop="${(s.i + 1) % n}" aria-label="Next record">Next</button><button class="oy-btn is-main" type="button" data-act="resume">${this.back === "report" ? "Close" : "Keep going"}</button></footer>`; e.hidden = false; e.querySelector(".is-main").focus({ preventScroll: true });
+    if (!s) return; this.hold(); this.el.index.hidden = true; this.el.pause.hidden = true; const e = this.el.panel, [l, c] = KINDS[s.kind]; this.cur = s; e.style.setProperty("--c", c); const n = this.stops.length; e.innerHTML = `<div class="oy-scroll"><p class="oy-eyebrow">${esc(l)}</p><h3>${esc(s.title)}</h3><p class="oy-sub">${esc(s.sub)}${s.place ? `<br>${esc(s.place)}` : ""}</p><p class="oy-meta">${esc(s.meta)}</p>${s.html()}</div><footer>${s.wall ? "" : `<button class="oy-btn" type="button" data-stop="${(s.i + n - 1) % n}" aria-label="Previous record">Previous</button><button class="oy-btn" type="button" data-stop="${(s.i + 1) % n}" aria-label="Next record">Next</button>`}<button class="oy-btn is-main" type="button" data-act="resume">${this.back === "report" ? "Close" : "Keep going"}</button></footer>`; e.hidden = false; e.querySelector(".is-main").focus({ preventScroll: true });
   }
   index() { this.hold(); this.el.panel.hidden = this.el.pause.hidden = true; const e = this.el.index, G = [ // four columns, a section never breaks across two of them
       [["Profile and toolkit", ["about", "tools", "notes"]], ["Education", ["edu"]]], [["Experience", ["work"]], ["Research", ["research"]]], [["What I do as a pentester", ["duty"]]], [["Certifications", ["cert"]]]],
@@ -232,9 +233,15 @@ export class Game {
     // Escape releases the mouse before the page sees the key, so the release itself opens the menu
     document.addEventListener("pointerlockchange", () => { if (document.pointerLockElement === c) return; if (this.freeing) { this.freeing = false; return; } if (this.state === "play") this.menu(); });
     document.addEventListener("mousemove", (e) => { if (document.pointerLockElement === c && this.state === "play" && !this.tour) look(clamp(e.movementX, -160, 160), clamp(e.movementY, -160, 160), 0.0024); });
-    // touch: the left half walks, the right half looks. A mouse without pointer lock looks by dragging.
-    const pt = new Map(), st = this.stick, R = 52; c.addEventListener("pointerdown", (e) => { if (this.state !== "play") return; if (this.hack) { this.tap(); return; } const walk = e.pointerType !== "mouse" && e.clientX < innerWidth * 0.45 && !st.on; pt.set(e.pointerId, { x: e.clientX, y: e.clientY, walk }); try { c.setPointerCapture(e.pointerId); } catch (x) {} if (walk) { Object.assign(st, { on: true, x: 0, y: 0 }); const s = this.el.stick.style; s.left = e.clientX + "px"; s.top = e.clientY + "px"; this.el.stick.classList.add("on"); } else if (e.pointerType === "mouse") this.lock(); });
-    c.addEventListener("pointermove", (e) => { const p = pt.get(e.pointerId); if (!p || document.pointerLockElement === c) return; if (p.walk) { let x = e.clientX - p.x, y = e.clientY - p.y; const l = Math.hypot(x, y), k = l > R ? R / l : 1; x *= k; y *= k; this.el.knob.style.transform = `translate(${x}px, ${y}px)`; st.x = l < 8 ? 0 : x / R; st.y = l < 8 ? 0 : -y / R; } else { look(e.clientX - p.x, e.clientY - p.y, 0.0056); p.x = e.clientX; p.y = e.clientY; } });
-    for (const k of ["pointerup", "pointercancel"]) c.addEventListener(k, (e) => { const p = pt.get(e.pointerId); pt.delete(e.pointerId); if (p?.walk) { st.on = false; st.x = st.y = 0; this.el.knob.style.transform = ""; this.el.stick.classList.remove("on"); } }); this.root.addEventListener("contextmenu", (e) => { if (e.target === c) e.preventDefault(); });
+    // dragging looks around. On a touch screen walking is done with the arrow pad.
+    const pt = new Map(), st = this.stick, pad = this.el.pad; c.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") this.touch(); if (this.state !== "play") return; if (this.hack) { this.tap(); return; } pt.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { c.setPointerCapture(e.pointerId); } catch (x) {} if (e.pointerType === "mouse") this.lock(); });
+    c.addEventListener("pointermove", (e) => { const p = pt.get(e.pointerId); if (!p || document.pointerLockElement === c) return; look(e.clientX - p.x, e.clientY - p.y, 0.0056); p.x = e.clientX; p.y = e.clientY; });
+    for (const k of ["pointerup", "pointercancel"]) c.addEventListener(k, (e) => pt.delete(e.pointerId));
+    // the pad: eight directions, and a thumb can slide from one arrow to the next. The middle switches running on and off.
+    let id = null; const steer = (e) => { const b = pad.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - 0.5, y = 0.5 - (e.clientY - b.top) / b.height, l = Math.hypot(x, y); if (l < 0.17) { st.x = st.y = 0; } else { const a = Math.round(Math.atan2(y, x) / (Math.PI / 4)) * (Math.PI / 4); st.x = Math.round(Math.cos(a) * 100) / 100; st.y = Math.round(Math.sin(a) * 100) / 100; } st.on = true; show(); };
+    const show = () => { const on = { u: st.y > 0.3, d: st.y < -0.3, l: st.x < -0.3, r: st.x > 0.3 }; for (const b of pad.querySelectorAll("[data-d]")) b.classList.toggle("on", !!on[b.dataset.d]); };
+    pad.addEventListener("pointerdown", (e) => { e.preventDefault(); if (this.state !== "play" || id !== null) return; if (e.target.closest("[data-run]")) { this.padRun = !this.padRun; this.el.run.setAttribute("aria-pressed", String(this.padRun)); this.sound.click(); return; } id = e.pointerId; try { pad.setPointerCapture(id); } catch (x) {} steer(e); });
+    pad.addEventListener("pointermove", (e) => { if (e.pointerId === id && this.state === "play") steer(e); });
+    for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) pad.addEventListener(k, (e) => { if (e.pointerId !== id) return; id = null; st.on = false; st.x = st.y = 0; show(); }); this.root.addEventListener("contextmenu", (e) => { if (e.target === c) e.preventDefault(); });
   }
 }

@@ -509,7 +509,7 @@ then read root.flag.`,
     odyLoading = (async () => {
       const gl = document.createElement("canvas").getContext("webgl2");
       if (!gl) throw new Error("no-webgl");
-      const { Game } = await import("../odyssey/js/game.js?v=45");
+      const { Game } = await import("../odyssey/js/game.js?v=47");
       const g = new Game(ody, S);
       await g.load((p) => { bar.style.transform = `scaleX(${p})`; });
       odyGame = ody.game = g; ody.classList.add("is-ready"); $("#odyLoad").hidden = true;

@@ -76,6 +76,10 @@ window.SITE = {
       slug: "fuxa-scada-insecure-by-design",
       blurb: "Vulnerability research into FUXA, an open source web SCADA and HMI system. A crafted project import or logo upload runs attacker JavaScript in the session, and from there reaches an attacker-controlled reverse shell on the server." },
     { title: "Exploiting an Authorization Bypass in Portainer Stack Migration", org: "Container management vulnerability research", from: "Dec 2026",
+      // hangs on the server room wall next to the television with the write-up
+      advisory: { id: "GHSA-26rq-47jh-jrgv", title: "Authorization bypass in Portainer", org: "Proof of concept repository on GitHub", severity: "Moderate, CVSS 6.4", repo: "https://github.com/avdibasic/GHSA-26rq-47jh-jrgv", official: "https://github.com/portainer/portainer/security/advisories/GHSA-26rq-47jh-jrgv",
+        blurb: "Cross-environment authorization bypass in Portainer stack migration. A user with rights on one environment could deploy a stack onto any other environment in the instance. The repository holds a harmless proof of concept.",
+        facts: [["Severity", "Moderate, CVSS 6.4"], ["Affected", "2.21.4 to 2.45.4 and 3.0.0 to 3.1"], ["Fixed in", "2.45.5 LTS and 3.2.0 Business Edition"]] },
       slug: "portainer-cross-environment-authz-bypass",
       blurb: "A cross-environment authorization bypass in Portainer stack migration. The migrate handler authorized the source environment but not the target, so a low-privilege user could deploy a workload into an environment they were never granted. Reported and fixed (GHSA-26rq-47jh-jrgv)." },
     { title: "Prompt injection in Rusty Teams", org: "AI agent security research", from: "Dec 2026",

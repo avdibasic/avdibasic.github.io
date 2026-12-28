@@ -1,7 +1,7 @@
 // The big televisions: each one shows a record of the portfolio.
 import * as T from "../vendor/three.min.js";
-import { U } from "./shared.js?v=45";
-import { KINDS } from "./portfolio.js?v=45";
+import { U } from "./shared.js?v=47";
+import { KINDS, advisory } from "./portfolio.js?v=47";
 
 const FONT = `"Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`, MONO = `"Martian Mono", ui-monospace, Menlo, monospace`;
 function wrap(x, text, w) { const out = []; let l = ""; for (const k of text.split(" ")) { const q = l ? l + " " + k : k; if (x.measureText(q).width > w && l) { out.push(l); l = k; } else l = q; } out.push(l); return out; }
@@ -35,6 +35,16 @@ function paint(c, s, total, open) {
   x.restore();
 }
 
+// a printed aluminium panel, not a screen
+function notice(a) {
+  const c = document.createElement("canvas"), x = c.getContext("2d"); c.width = 1280; c.height = 800; const g = x.createLinearGradient(0, 0, 500, 800); g.addColorStop(0, "#e9ebec"); g.addColorStop(1, "#cfd3d6"); x.fillStyle = g; x.fillRect(0, 0, 1280, 800);
+  const fit = (t, k, w, f = FONT) => { do { x.font = `${w} ${k}px ${f}`; k -= 2; } while (x.measureText(t).width > 1130 && k > 24); };
+  x.fillStyle = "#b3261e"; x.fillRect(0, 0, 1280, 26); x.font = `600 46px ${FONT}`; x.fillText("Security advisory", 74, 128); x.textAlign = "right"; x.fillStyle = "#23282d"; x.fillText(a.severity, 1206, 128); x.textAlign = "left";
+  x.fillStyle = "#14181c"; x.font = `700 104px ${FONT}`; wrap(x, a.title, 1130).slice(0, 2).forEach((l, i) => x.fillText(l, 70, 276 + i * 114));
+  x.fillStyle = "#23282d"; fit(a.id, 66, 600, MONO); x.fillText(a.id, 74, 520); x.fillStyle = "#9aa1a7"; x.fillRect(74, 580, 1132, 3);
+  x.fillStyle = "#23282d"; x.font = `500 44px ${FONT}`; x.fillText(a.org, 74, 656); const u = a.repo.replace("https://", ""); x.fillStyle = "#14181c"; fit(u, 50, 700); x.fillText(u, 74, 728); return c;
+}
+
 const ROOMS = { edu: [-8, 16.5, 0], work: [8, 16.5, Math.PI], cert: [-9, 28.5, 0], tools: [8, 28.5, Math.PI] };
 const shader = (map, uK) => new T.ShaderMaterial({ uniforms: { map: { value: map }, uK: { value: uK }, uScan: { value: 0 }, uTime: U.uTime },
   vertexShader: "varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
@@ -59,12 +69,19 @@ export class Screens {
       const it = { s, g, sc, c, tex, zone, n, pos: g.position.clone(), stand: new T.Vector3(slot.p[0] + n.x * 2.7 - n.z * 0.85, 0, -slot.p[1] + n.z * 2.7 + n.x * 0.85), open: false, scan: 0, w }; this.draw(it, stops.length); return it;
     });
     this.total = stops.length; this.live = this.items.filter((i) => !i.off);
+    // the advisory hangs on the same wall, in the gap opposite the opening between the racks
+    const src = this.live.find((i) => i.zone === "server" && i.s.advisory); if (src) {
+      const w = 1.9, h = w / 1.6, B = building.zones.server.b, z = -(B[1] + B[3]) / 2, g = new T.Group(); g.position.set(src.pos.x - src.n.x * 0.03, 1.8, z); g.rotation.y = src.g.rotation.y; const edge = new T.MeshStandardMaterial({ color: 0xaeb4b8, roughness: 0.35, metalness: 0.9, envMap: building.zones.server.env });
+      const plate = new T.Mesh(new T.BoxGeometry(w + 0.03, h + 0.03, 0.03), edge); g.add(plate); const tex = new T.CanvasTexture(notice(src.s.advisory)); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8; const face = new T.Mesh(new T.PlaneGeometry(w, h), shader(tex, 0.62)); face.position.z = 0.017; g.add(face);
+      building.zones.server.group.add(g); this.notice = { s: advisory(src.s.advisory), pos: g.position.clone(), n: src.n, g }; }
     // in a corner the spot beside one television can belong to its neighbour: then stand straight in front
     for (const i of this.live) if (this.at(i.stand, i.zone, Math.atan2(i.n.x, i.n.z)) !== i) { i.stand.x += i.n.z * 0.85; i.stand.z -= i.n.x * 0.85; }
   }
   draw(it) { paint(it.c, it.s, this.total, it.open); it.tex.needsUpdate = true; }
   redraw() { this.live.forEach((i) => this.draw(i)); }
   reset() { this.live.forEach((i) => { const o = i.open; i.open = false; i.scan = 0; i.sc.material.uniforms.uScan.value = 0; if (o) this.draw(i); }); }
+  // standing at the advisory on the wall, and looking at it
+  atNotice(p, zone, yaw) { const i = this.notice; if (!i || zone !== "server") return null; const dx = p.x - i.pos.x, dz = p.z - i.pos.z, front = dx * i.n.x + dz * i.n.z, side = Math.abs(dx * i.n.z - dz * i.n.x); return front > 0.2 && front < 3.4 && side < 0.95 && -Math.sin(yaw) * i.n.x - Math.cos(yaw) * i.n.z < -0.5 ? i : null; }
   // the television the visitor is standing at
   at(p, zone, yaw = 0, reach = 4.2) { const fx = -Math.sin(yaw), fz = -Math.cos(yaw); let best = null, bd = 1e9; for (const i of this.live) { if (i.zone !== zone) continue; const dx = p.x - i.pos.x, dz = p.z - i.pos.z, front = dx * i.n.x + dz * i.n.z, side = Math.abs(dx * i.n.z - dz * i.n.x); if (front < 0.2 || front > reach || side > i.w * 0.5 + 0.7) continue; const d = front + side * 1.4 + (1 + fx * i.n.x + fz * i.n.z) * 2.5; // the one in view wins in a corner
       if (d < bd) { bd = d; best = i; } } return best; }
