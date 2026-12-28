@@ -31,9 +31,22 @@
   function mdToHtml(md) {
     const lines = md.replace(/\r\n/g, "\n").split("\n");
     const html = [];
-    let para = [], list = null, code = null, quote = null;
+    let para = [], list = null, code = null, quote = null, table = null;
     const flushPara = () => { if (para.length) { html.push(`<p>${inline(para.join(" "))}</p>`); para = []; } };
     const flushList = () => { if (list) { html.push(`<ul>${list.map((li) => `<li>${inline(li)}</li>`).join("")}</ul>`); list = null; } };
+    const flushTable = () => {
+      if (!table) return;
+      const rows = table; table = null;
+      const splitRow = (r) => r.replace(/^\s*\||\|\s*$/g, "").split("|").map((c) => c.trim());
+      const isSep = (r) => /^[\s|:\-]+$/.test(r) && r.includes("-");
+      if (rows.length < 2 || !isSep(rows[1])) { rows.forEach((r) => html.push(`<p>${inline(r)}</p>`)); return; }
+      const headers = splitRow(rows[0]);
+      const aligns = splitRow(rows[1]).map((c) => { const l = c.startsWith(":"), rt = c.endsWith(":"); return l && rt ? "center" : rt ? "right" : l ? "left" : ""; });
+      const al = (i) => aligns[i] ? ` style="text-align:${aligns[i]}"` : "";
+      const thead = `<thead><tr>${headers.map((h, i) => `<th${al(i)}>${inline(h)}</th>`).join("")}</tr></thead>`;
+      const tbody = `<tbody>${rows.slice(2).map((r) => splitRow(r)).map((cells) => `<tr>${cells.map((c, i) => `<td${al(i)}>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+      html.push(`<table class="post-table">${thead}${tbody}</table>`);
+    };
     const flushQuote = () => {
       if (!quote) return;
       const paras = quote.join("\n").split(/\n{2,}/).map((s) => s.trim()).filter(Boolean);
@@ -48,15 +61,16 @@
         else code.push(raw);
         continue;
       }
-      if ((m = line.match(/^>\s?(.*)$/))) { flushPara(); flushList(); (quote = quote || []).push(m[1]); continue; }
-      if (/^```/.test(line.trim())) { flushPara(); flushList(); flushQuote(); code = []; continue; }
-      if (!line.trim()) { flushPara(); flushList(); flushQuote(); continue; }
-      if ((m = line.match(/^(#{1,4})\s+(.*)$/))) { flushPara(); flushList(); flushQuote(); const lvl = Math.min(m[1].length + 1, 4); html.push(`<h${lvl}>${inline(m[2])}</h${lvl}>`); continue; }
-      if ((m = line.match(/^[-*]\s+(.*)$/))) { flushPara(); flushQuote(); (list = list || []).push(m[1]); continue; }
-      flushList(); flushQuote(); para.push(line.trim());
+      if ((m = line.match(/^>\s?(.*)$/))) { flushPara(); flushList(); flushTable(); (quote = quote || []).push(m[1]); continue; }
+      if (/^```/.test(line.trim())) { flushPara(); flushList(); flushQuote(); flushTable(); code = []; continue; }
+      if (!line.trim()) { flushPara(); flushList(); flushQuote(); flushTable(); continue; }
+      if ((m = line.match(/^(#{1,4})\s+(.*)$/))) { flushPara(); flushList(); flushQuote(); flushTable(); const lvl = Math.min(m[1].length + 1, 4); html.push(`<h${lvl}>${inline(m[2])}</h${lvl}>`); continue; }
+      if (/^\|.*\|$/.test(line.trim())) { flushPara(); flushList(); flushQuote(); (table = table || []).push(line.trim()); continue; }
+      if ((m = line.match(/^[-*]\s+(.*)$/))) { flushPara(); flushQuote(); flushTable(); (list = list || []).push(m[1]); continue; }
+      flushList(); flushQuote(); flushTable(); para.push(line.trim());
     }
     if (code !== null) html.push(`<pre><code>${esc(code.join("\n"))}</code></pre>`);
-    flushPara(); flushList(); flushQuote();
+    flushPara(); flushList(); flushQuote(); flushTable();
     return html.join("\n");
   }
 

@@ -339,6 +339,7 @@ then read root.flag.`,
   cat &lt;file&gt;      print a file
   sudo -l         what can you run?  (there's a way from guest to root…)
   open &lt;tab&gt;      switch tab: ${tabsList.join(", ")}
+  breakin         start Cyber Odyssey, the 3D game
   play            launch the CTF range
   theme           toggle light / dark
   history         previous commands
@@ -402,6 +403,7 @@ then read root.flag.`,
       if (!tabsList.includes(args[0])) return print(`open: unknown tab. Choose one of: ${tabsList.join(", ")}`, "err");
       location.hash = args[0];
     },
+    breakin: () => { location.hash = "odyssey"; },
     play: () => { location.hash = "ctf"; },
     theme: () => { $("#themeBtn").click(); print("theme switched", "dim"); },
     history: () => print(hist.map((h, i) => `${String(i + 1).padStart(4)}  ${esc(h)}`).join("\n") || "no history yet", "dim"),
@@ -490,44 +492,52 @@ then read root.flag.`,
     }
   }
 
-  const CV_SCRIPTS = [
-    "assets/vendor/three/three.min.js",
-    "assets/vendor/three/Pass.js",
-    "assets/vendor/three/CopyShader.js",
-    "assets/vendor/three/LuminosityHighPassShader.js",
-    "assets/vendor/three/ShaderPass.js",
-    "assets/vendor/three/MaskPass.js",
-    "assets/vendor/three/EffectComposer.js",
-    "assets/vendor/three/RenderPass.js",
-    "assets/vendor/three/UnrealBloomPass.js"
-  ];
-  let cvLoad = null;
-  async function mountCareerRoad() {
-    const stageEl = document.getElementById("cvStage");
-    if (!stageEl || !window.CV) return;
-    if (window.THREE) { window.CV.mount(stageEl); return; }
-    if (!cvLoad) cvLoad = CV_SCRIPTS.reduce((p, src) => p.then(() => loadScript(src)), Promise.resolve());
-    try {
-      await cvLoad;
-      if ((location.hash.replace("#", "") || "whoami") === "whoami") window.CV.mount(stageEl);
-    } catch (err) {
-      cvLoad = null;
-      const wrap = document.getElementById("cvCanvasWrap");
-      if (wrap) wrap.innerHTML = `<p class="empty" style="padding:1.5rem">The 3D career road needs WebGL and the assets/vendor folder. ${esc(err.message)}</p>`;
-    }
+  // ---------- Cyber Odyssey ----------
+  // The game is a set of ES modules in assets/odyssey. A still picture shows at
+  // once; the engine loads when the page is idle on a computer, and only on tap
+  // on phones or when the visitor asked for less data or less motion.
+  window.SITE_UI = { inlineSvgImages };
+  const ody = $("#odyssey");
+  let odyGame = null, odyLoading = null, odyWant = null;
+  function odyFail(msg) {
+    ody.dataset.state = "failed"; $("#odyLoad").hidden = false; $("#odyLoad").classList.add("is-error");
+    $("#odyLoadText").textContent = msg;
   }
-
-  // Defer the heavy 3D Career Odyssey mount (and its three.js script parse) until
-  // the thread is idle, so it never blocks or delays the whoami intro animation.
-  let careerScheduled = false;
-  function scheduleCareerRoad() {
-    // Once three.js is loaded the mount is cheap, so run it immediately on revisits.
-    if (window.THREE) { mountCareerRoad(); return; }
-    if (careerScheduled) return;
-    careerScheduled = true;
-    const run = () => { mountCareerRoad(); };
-    if ("requestIdleCallback" in window) requestIdleCallback(run, { timeout: 1500 });
-    else setTimeout(run, 1200);
+  function loadOdyssey() {
+    if (odyLoading) return odyLoading;
+    const bar = $("#odyLoadBar");
+    odyLoading = (async () => {
+      const gl = document.createElement("canvas").getContext("webgl2");
+      if (!gl) throw new Error("no-webgl");
+      const { Game } = await import("../odyssey/js/game.js?v=45");
+      const g = new Game(ody, S);
+      await g.load((p) => { bar.style.transform = `scaleX(${p})`; });
+      odyGame = ody.game = g; ody.classList.add("is-ready"); $("#odyLoad").hidden = true;
+      g.onExit = () => $("#odyStart").focus({ preventScroll: true });
+      g.run();
+      return g;
+    })().catch((err) => {
+      console.error(err);
+      odyFail(err.message === "no-webgl" ? "This browser has no WebGL 2, so the game cannot run here. The whole portfolio is on the page below." : "The game could not load. Reload to try again, or read the page below.");
+      throw err;
+    });
+    return odyLoading;
+  }
+  function playOdyssey(tour) {
+    if (odyGame) { odyGame.start(tour); return; }
+    odyWant = { tour }; $("#odyLoad").hidden = false;
+    loadOdyssey().then((g) => { if (odyWant) { g.start(odyWant.tour); odyWant = null; } }).catch(() => {});
+  }
+  $("#odyStart").addEventListener("click", () => playOdyssey(false));
+  $("#odyTour").addEventListener("click", () => playOdyssey(true));
+  $("#odySkip").addEventListener("click", (e) => { e.preventDefault(); $("#about").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" }); });
+  let odyScheduled = false;
+  function scheduleOdyssey() {
+    if (odyScheduled) return; odyScheduled = true;
+    const net = navigator.connection, saver = net && (net.saveData || /2g|3g/.test(net.effectiveType || ""));
+    if (matchMedia("(pointer: coarse)").matches || innerWidth < 900 || saver || reduceMotion) return;
+    const run = () => { loadOdyssey().catch(() => {}); };
+    setTimeout(() => { if ("requestIdleCallback" in window) requestIdleCallback(run, { timeout: 2500 }); else run(); }, 900);
   }
 
   function route() {
@@ -546,7 +556,7 @@ then read root.flag.`,
     $("#promptPath").textContent = "~/" + (view === "post" ? hash : tab);
     if (view !== "post") document.title = (tab === "whoami" ? "Tarik Avdibasic · Penetration Tester" : tab[0].toUpperCase() + tab.slice(1) + " · Tarik Avdibasic");
 
-    if (tab === "whoami") { playHero(); scheduleCareerRoad(); }
+    if (tab === "whoami") { playHero(); scheduleOdyssey(); if (hash === "odyssey") playOdyssey(false); }
     if (tab === "tools") loadRepos();
     if (tab === "shell") { bootShell(); setTimeout(() => input.focus(), 0); }
     if (tab === "ctf") openGame(); else if (window.CTF3D) window.CTF3D.hide();
