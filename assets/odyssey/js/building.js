@@ -1,7 +1,7 @@
 // The building: baked rooms, their materials and reflections, doors, collision and signs.
 // Level files use x = east, y = north, z = up. In the scene that is (x, z, -y).
 import * as T from "../vendor/three.min.js";
-import { U, BASE, clamp, damp } from "./shared.js?v=51";
+import { U, BASE, clamp, damp } from "./shared.js?v=52";
 
 const GAIN = { office: 1.4, jobs: 1.6, certs: 2, lab: 1.4, core: 1.3 };  // rooms that are lifted a little after baking
 const LM_RANGE = 6;                       // brightest value stored in the light maps
@@ -35,7 +35,7 @@ export class Building {
   texture(name, srgb, repeat = true) {
     const k = name + srgb; if (this.tex.has(k)) return this.tex.get(k);
     let done; this.pending.push(new Promise((r) => { done = r; }));
-    const t = this.loader.load(BASE + "textures/" + name + ".webp?v=51", done, undefined, done); if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = this.q.name === "low" ? 2 : 8; t.flipY = true; this.tex.set(k, t); return t;
+    const t = this.loader.load(BASE + "textures/" + name + ".webp?v=52", done, undefined, done); if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = this.q.name === "low" ? 2 : 8; t.flipY = true; this.tex.set(k, t); return t;
   }
   material(name, zone, uv1) {
     const d = this.level.mats[name];
@@ -66,8 +66,8 @@ export class Building {
     return m;
   }
   async load(gltf, scene) {
-    this.scene = scene; const g = await gltf.loadAsync(BASE + "models/building.glb?v=51"); const jobs = [];
-    for (const z of Object.values(this.zones)) { let ok; jobs.push(new Promise((r) => { ok = r; })); z.lm = this.loader.load(BASE + "textures/lm/" + z.id + ".webp?v=51", ok, undefined, ok); z.lm.flipY = true; z.lm.colorSpace = T.SRGBColorSpace; z.lm.channel = 1; z.lm.generateMipmaps = false; z.lm.minFilter = T.LinearFilter; z.probe = z.box.getCenter(new T.Vector3()); z.probe.y = Math.min(z.h * 0.55, 3.2); if (z.id === "core") z.probe.z = -88; if (z.id === "outside") { z.probe.set(0, 2.2, 5.5); } }
+    this.scene = scene; const g = await gltf.loadAsync(BASE + "models/building.glb?v=52"); const jobs = [];
+    for (const z of Object.values(this.zones)) { let ok; jobs.push(new Promise((r) => { ok = r; })); z.lm = this.loader.load(BASE + "textures/lm/" + z.id + ".webp?v=52", ok, undefined, ok); z.lm.flipY = true; z.lm.colorSpace = T.SRGBColorSpace; z.lm.channel = 1; z.lm.generateMipmaps = false; z.lm.minFilter = T.LinearFilter; z.probe = z.box.getCenter(new T.Vector3()); z.probe.y = Math.min(z.h * 0.55, 3.2); if (z.id === "core") z.probe.z = -88; if (z.id === "outside") { z.probe.set(0, 2.2, 5.5); } }
     for (const n of [...g.scene.children]) {
       const z = this.zones[n.name]; if (!z) continue; // the model node carries its own scale, so it gets a clean parent
       z.group = new T.Group(); z.group.name = n.name; z.group.add(n);

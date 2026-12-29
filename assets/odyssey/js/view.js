@@ -1,6 +1,6 @@
 // Renderer: planar reflection for polished floors, bloom, tone mapping, grading.
 import * as T from "../vendor/three.min.js";
-import { U, clamp } from "./shared.js?v=51";
+import { U, clamp } from "./shared.js?v=52";
 
 export const QUALITY = {
   high: { name: "high", pr: 1.5, msaa: 4, refl: 0.6, shadow: 1024, bloom: 1, probe: 256, tv: 1024, rain: 1500 },

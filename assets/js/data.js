@@ -16,7 +16,7 @@ window.SITE = {
   },
   handle: "avdibasic",
   name: "Tarik Avdibašić",
-  role: "Penetration tester, red teamer, and security researcher specializing in OT/ICS assessments, hybrid identity (Active Directory & Entra ID), web applications, and internal/external engagements.",
+  role: "Offensive security specialist and security researcher specializing in OT/ICS assessments, hybrid identity (Active Directory & Entra ID), web applications, and internal/external engagements.",
   location: "Styria, Austria",
   github: "avdibasic",
   links: {

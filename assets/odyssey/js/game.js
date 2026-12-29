@@ -1,13 +1,13 @@
 // Cyber Odyssey: game loop, rules and interface.
 import * as T from "../vendor/three.min.js";
-import { U, BASE, clamp, lerp, damp, smooth, turn, esc } from "./shared.js?v=51";
-import { Building } from "./building.js?v=51";
-import { Machines } from "./machines.js?v=51";
-import { Actor } from "./actor.js?v=51";
-import { Screens } from "./screens.js?v=51";
-import { View, QUALITY, rain } from "./view.js?v=51";
-import { buildStops, ZONES, KINDS } from "./portfolio.js?v=51";
-import { Sound } from "./audio.js?v=51";
+import { U, BASE, clamp, lerp, damp, smooth, turn, esc } from "./shared.js?v=52";
+import { Building } from "./building.js?v=52";
+import { Machines } from "./machines.js?v=52";
+import { Actor } from "./actor.js?v=52";
+import { Screens } from "./screens.js?v=52";
+import { View, QUALITY, rain } from "./view.js?v=52";
+import { buildStops, ZONES, KINDS } from "./portfolio.js?v=52";
+import { Sound } from "./audio.js?v=52";
 
 const store = { get() { try { return JSON.parse(localStorage.getItem("odyssey") || "{}"); } catch (e) { return {}; } }, set(o) { try { localStorage.setItem("odyssey", JSON.stringify({ ...store.get(), ...o })); } catch (e) {} } };
 const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
@@ -37,7 +37,7 @@ export class Game {
   async load(progress) {
     const qn = this.qn = pickQuality(), q = this.q = { ...QUALITY[qn] }, pause = () => new Promise((r) => setTimeout(r)); let n = 0; const got = (v) => { progress(++n * 0.13); return v; };
     this.canvas = this.root.querySelector("canvas"); this.view = new View(this.canvas, q); const sc = this.view.scene, gltf = new T.GLTFLoader(); gltf.setMeshoptDecoder(T.MeshoptDecoder); const model = (f) => gltf.loadAsync(BASE + "models/" + f).then(got);
-    const [level, moving, hacker] = await Promise.all([fetch(BASE + "level.json?v=51").then((r) => { if (!r.ok) throw new Error("level.json?v=51"); return r.json(); }).then(got), model("moving.glb?v=51"), model("hacker.glb?v=51"), document.fonts?.load ? Promise.race([Promise.all(["700 40px 'Hanken Grotesk'", "600 20px 'Martian Mono'"].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {}) : 0]);
+    const [level, moving, hacker] = await Promise.all([fetch(BASE + "level.json?v=52").then((r) => { if (!r.ok) throw new Error("level.json?v=52"); return r.json(); }).then(got), model("moving.glb?v=52"), model("hacker.glb?v=52"), document.fonts?.load ? Promise.race([Promise.all(["700 40px 'Hanken Grotesk'", "600 20px 'Martian Mono'"].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {}) : 0]);
     const b = this.b = new Building(level, q); this.lamps = level.lamps; await b.load(gltf, sc); got(); b.prepare(); b.signs(); this.view.key.intensity = 0; for (const _ of b.probes(this.view.renderer, q.probe)) await pause(); got();
     this.stops = buildStops(this.S); this.m = new Machines(b, moving); b.addDoors((k) => this.m.make(k, "hall")); this.m.build(); this.screens = new Screens(b, this.stops, q.tv); b.mesh(); await pause();
     this.a = new Actor(hacker, b); this.a.hold(this.m.make("device", "hall")); this.rain = rain(q.rain); sc.add(this.rain); this.places();

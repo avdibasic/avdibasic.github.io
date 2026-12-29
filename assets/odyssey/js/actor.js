@@ -1,6 +1,6 @@
 // The hacker: body, clips, walking, and the camera over the shoulder.
 import * as T from "../vendor/three.min.js";
-import { BASE, clamp, damp, lerp, turn } from "./shared.js?v=51";
+import { BASE, clamp, damp, lerp, turn } from "./shared.js?v=52";
 
 // The figure. SIZE makes the body 1.87 m tall, shoes and hood come on top. FILL is how much each part is padded, in metres, so that the build is average.
 const SIZE = 1.058, FILL = [[/Spine|Clavicle/, 0.015], [/Pelvis/, 0.011], [/UpperArm/, 0.01], [/Forearm/, 0.006], [/Thigh/, 0.011], [/Calf/, 0.006]];
