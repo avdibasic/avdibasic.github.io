@@ -16,7 +16,7 @@ window.SITE = {
   },
   handle: "avdibasic",
   name: "Tarik Avdibašić",
-  role: "Penetration Tester & Security Researcher",
+  role: "Penetration tester, red teamer, and security researcher specializing in OT/ICS assessments, hybrid identity (Active Directory & Entra ID), web applications, and internal/external engagements.",
   location: "Styria, Austria",
   github: "avdibasic",
   links: {
@@ -137,10 +137,21 @@ window.SITE = {
   // The boards in the game that say what I do in each room.
   // Every point is [short line on the screen, full sentence when it is opened].
   duties: [
+    { room: "lobby", title: "External attack surface", sub: "What I check from the internet",
+      points: [
+        ["Find exposed IPs and services", "I map the public IP addresses, domains, open ports and services that belong to the company, including the forgotten ones."],
+        ["Search for leaked credentials", "I check whether company logins show up in known data leaks and, if agreed, whether they still work."],
+        ["Spot vulnerable and unpatched systems", "I look for outdated software and known vulnerabilities on systems that anyone can reach."],
+        ["Test remote access and login pages", "I check VPN gateways, mail, remote desktops and admin panels for weak passwords, default logins and missing MFA."],
+        ["Check cloud and DNS exposure", "I look for open storage, exposed test systems and subdomains that someone else could take over."],
+        ["Show how far an attacker gets", "I verify findings by hand and show what someone could reach from the internet."]
+      ],
+      tools: ["Nmap", "Nuclei", "Ffuf", "Testssl.sh"] },
     { room: "office", title: "Internal and AD pentests", sub: "What I do in an office network",
       points: [
         ["Map hosts, services and misconfigurations", "I identify live hosts, services, versions and misconfigurations across everything in scope, inside the network and from the outside."],
         ["Test Active Directory", "I check Active Directory for the paths that lead from a normal user to more rights."],
+        ["Test Entra ID", "I check cloud identities, roles, app permissions and Conditional Access, and whether an attacker can move between Active Directory and Entra ID."],
         ["Escalate and move laterally", "I escalate privileges and work toward the agreed objective, such as Domain Admin or Tier 0, and document every step."],
         ["Red teaming and social engineering", "In larger full-scope engagements this includes social engineering, physical access and checking what gets detected, mapped to MITRE ATT&CK."],
         ["Report, present, retest", "Findings come with impact, evidence and reproducible steps. I present the remediation and retest once fixes are in place."]
@@ -167,9 +178,11 @@ window.SITE = {
       tools: ["Nmap", "Ligolo-ng", "LinPEAS", "WinPEAS", "Kube-hunter", "Peirates"] },
     { room: "ot", title: "OT pentests on site", sub: "What I do in a production hall",
       points: [
-        ["Test on site in production halls", "On-site OT pentests with physical assessments, and earlier at Siemens tests of OT infrastructure in production halls."],
-        ["PROFINET, S7comm, OPC UA, Modbus", "Protocol testing across the industrial protocols that controllers and operator stations speak."],
+        ["Test on site in production halls", "On-site OT pentests with physical assessments and tests of OT infrastructure in production halls."],
+        ["PROFINET, S7comm, OPC UA, Modbus", "I test OT services that are exposed through industrial protocols, from controllers to operator stations."],
         ["Assess segmentation around OT", "I check whether the plant network can be reached from networks that should not reach it."],
+        ["Show the impact on production", "I test whether a real attacker could manipulate production and cause business impact."],
+        ["Check asset management exposure", "I check whether asset management systems are exposed and what they reveal about the plant."],
         ["Reverse engineer industrial products", "Security testing of industrial hardware and software, including reverse engineering and protocol fuzzing."],
         ["Research SCADA and HMI software", "In my own time I look for vulnerabilities in the software that runs plants, such as FUXA."]
       ],
@@ -178,11 +191,14 @@ window.SITE = {
     { room: "core", title: "AI security", sub: "What I do with AI systems",
       points: [
         ["Test AI agents for prompt injection", "I check whether text from outside can take control of an agent that is supposed to treat it as data."],
-        ["Follow it to real impact", "In Rusty Teams, a message from another person ended in code execution on the victim's machine."],
-        ["Report it and get it fixed", "I disclosed that finding to the maintainer and it has been fixed."],
+        ["Follow it to real impact", "I check whether a message from another person can end in code execution on the victim's machine."],
+        ["Test RAG and data poisoning", "I check whether planted documents or poisoned data can change the answers, and whether a RAG system hands out documents the user should not see."],
+        ["Check tools, rights and output", "I look at what an agent can reach through its tools and API keys, and whether its output can trigger unsafe commands or injection in the application behind it."],
+        ["Try jailbreaks and data leaks", "I try to get around the safety rules and to pull system prompts, secrets or other people's data out of the model."],
+        ["Report it and get it fixed", "I report findings to the vendor or maintainer with steps to reproduce them and a way to fix them."],
         ["Study AI as a pentesting tool", "My master's thesis evaluated GPT-4 Turbo and GPT-4o for automated web application penetration testing."]
       ],
-      tools: ["AI security", "Prompt injection", "AI agents"],
+      tools: ["Prompt injection", "AI agents", "RAG", "Data poisoning"],
       read: "rusty-teams-prompt-injection-rce", readLabel: "Read the Rusty Teams write-up" }
   ],
 

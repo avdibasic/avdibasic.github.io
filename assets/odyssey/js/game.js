@@ -1,13 +1,13 @@
 // Cyber Odyssey: game loop, rules and interface.
 import * as T from "../vendor/three.min.js";
-import { U, BASE, clamp, lerp, damp, smooth, turn, esc } from "./shared.js?v=48";
-import { Building } from "./building.js?v=48";
-import { Machines } from "./machines.js?v=48";
-import { Actor } from "./actor.js?v=48";
-import { Screens } from "./screens.js?v=48";
-import { View, QUALITY, rain } from "./view.js?v=48";
-import { buildStops, ZONES, KINDS } from "./portfolio.js?v=48";
-import { Sound } from "./audio.js?v=48";
+import { U, BASE, clamp, lerp, damp, smooth, turn, esc } from "./shared.js?v=50";
+import { Building } from "./building.js?v=50";
+import { Machines } from "./machines.js?v=50";
+import { Actor } from "./actor.js?v=50";
+import { Screens } from "./screens.js?v=50";
+import { View, QUALITY, rain } from "./view.js?v=50";
+import { buildStops, ZONES, KINDS } from "./portfolio.js?v=50";
+import { Sound } from "./audio.js?v=50";
 
 const store = { get() { try { return JSON.parse(localStorage.getItem("odyssey") || "{}"); } catch (e) { return {}; } }, set(o) { try { localStorage.setItem("odyssey", JSON.stringify({ ...store.get(), ...o })); } catch (e) {} } };
 const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
@@ -37,7 +37,7 @@ export class Game {
   async load(progress) {
     const qn = this.qn = pickQuality(), q = this.q = { ...QUALITY[qn] }, pause = () => new Promise((r) => setTimeout(r)); let n = 0; const got = (v) => { progress(++n * 0.13); return v; };
     this.canvas = this.root.querySelector("canvas"); this.view = new View(this.canvas, q); const sc = this.view.scene, gltf = new T.GLTFLoader(); gltf.setMeshoptDecoder(T.MeshoptDecoder); const model = (f) => gltf.loadAsync(BASE + "models/" + f).then(got);
-    const [level, moving, hacker] = await Promise.all([fetch(BASE + "level.json?v=48").then((r) => { if (!r.ok) throw new Error("level.json?v=48"); return r.json(); }).then(got), model("moving.glb?v=48"), model("hacker.glb?v=48"), document.fonts?.load ? Promise.race([Promise.all(["700 40px 'Hanken Grotesk'", "600 20px 'Martian Mono'"].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {}) : 0]);
+    const [level, moving, hacker] = await Promise.all([fetch(BASE + "level.json?v=50").then((r) => { if (!r.ok) throw new Error("level.json?v=50"); return r.json(); }).then(got), model("moving.glb?v=50"), model("hacker.glb?v=50"), document.fonts?.load ? Promise.race([Promise.all(["700 40px 'Hanken Grotesk'", "600 20px 'Martian Mono'"].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {}) : 0]);
     const b = this.b = new Building(level, q); this.lamps = level.lamps; await b.load(gltf, sc); got(); b.prepare(); b.signs(); this.view.key.intensity = 0; for (const _ of b.probes(this.view.renderer, q.probe)) await pause(); got();
     this.stops = buildStops(this.S); this.m = new Machines(b, moving); b.addDoors((k) => this.m.make(k, "hall")); this.m.build(); this.screens = new Screens(b, this.stops, q.tv); b.mesh(); await pause();
     this.a = new Actor(hacker, b); this.a.hold(this.m.make("device", "hall")); this.rain = rain(q.rain); sc.add(this.rain); this.places();
@@ -107,7 +107,7 @@ export class Game {
 
   /* ---------- the guided tour ---------- */
   next() { // first thing on the route that has not been done yet
-    const L = []; const tv = (r) => this.screens.live.filter((i) => i.s.room === r && !this.toured?.has(i)).forEach((i) => L.push({ tv: i })), key = (id) => { if (!this.open.has(id)) L.push({ key: id }); }; key("entry"); tv("about"); tv("edu"); tv("work"); tv("cert"); tv("tools"); key("office"); tv("duty_office"); key("server"); tv("research_it"); tv("duty_server"); key("console"); key("ot"); tv("duty_ot"); tv("research_ot"); key("hmi"); tv("duty_core"); tv("research_ai"); return L[0] || { end: 1 };
+    const L = []; const tv = (r) => this.screens.live.filter((i) => i.s.room === r && !this.toured?.has(i)).forEach((i) => L.push({ tv: i })), key = (id) => { if (!this.open.has(id)) L.push({ key: id }); }; key("entry"); tv("about"); tv("duty_lobby"); tv("edu"); tv("work"); tv("cert"); tv("tools"); key("office"); tv("duty_office"); key("server"); tv("research_it"); tv("duty_server"); key("console"); key("ot"); tv("duty_ot"); tv("research_ot"); key("hmi"); tv("duty_core"); tv("research_ai"); return L[0] || { end: 1 };
   }
   pilot(dt) {
     const a = this.a, p = a.pos; if (this.hack || a.act) { if (a.act?.face !== undefined) a.yaw += turn(a.yaw, a.act.face) * (1 - Math.exp(-3 * dt)); a.pitch = damp(a.pitch, 0.02, 2, dt); return { x: 0, y: 0 }; }
@@ -151,7 +151,7 @@ export class Game {
   }
 
   /* ---------- cameras ---------- */
-  idleCam(dt) { this.idleT += dt; const p = this.a.pos, cam = this.view.camera, small = this.view.w < 900, a = 0.02 + (this.reduced ? 0 : Math.sin(this.idleT * 0.13) * 0.16), r = small ? 3.3 : 2.65; cam.up.set(0, 1, 0); cam.position.set(p.x + Math.sin(a) * r, 1.22 + (this.reduced ? 0 : Math.sin(this.idleT * 0.09) * 0.07), p.z + Math.cos(a) * r); cam.lookAt(p.x, 1.24, p.z); if (cam.fov !== 40) { cam.fov = 40; cam.updateProjectionMatrix(); } this.a.model.visible = true; this.a.camInit = false; }
+  idleCam(dt) { this.idleT += dt; const p = this.a.pos, cam = this.view.camera, small = this.view.w < 900, a = 0.02 + (this.reduced ? 0 : Math.sin(this.idleT * 0.13) * 0.16), r = small ? 3.3 : 2.65; cam.up.set(0, 1, 0); cam.position.set(p.x + Math.sin(a) * r, 1.28 + (this.reduced ? 0 : Math.sin(this.idleT * 0.09) * 0.07), p.z + Math.cos(a) * r); cam.lookAt(p.x, 1.31, p.z); if (cam.fov !== 40) { cam.fov = 40; cam.updateProjectionMatrix(); } this.a.model.visible = true; this.a.camInit = false; }
   introCam(dt) { this.introT += dt; const k = smooth(0, 3, this.introT), a = this.a, cam = this.view.camera; a.camera(cam, dt); if (k < 1 && !this.reduced) { const P = cam.position.clone(), Q = cam.quaternion.clone(), t = lerp(2.75, 0, k), r = lerp(2.3, 2.6, k); cam.position.set(a.pos.x + Math.sin(t) * r, lerp(0.75, P.y, k), a.pos.z + Math.cos(t) * r); cam.lookAt(a.pos.x, lerp(1.35, 1.5, k), a.pos.z); const e = smooth(0.7, 1, k); cam.position.lerp(P, e); cam.quaternion.slerp(Q, e); a.model.visible = true; } if (this.introT > 3 || this.reduced) { this.setState("play"); if (!this.told) { this.told = true; this.help(); } } }
   finaleCam(dt) { this.finT = (this.finT || 0) + dt; const a = this.a, cam = this.view.camera, t = this.finT; a.yaw += turn(a.yaw, 0) * (1 - Math.exp(-2 * dt)); a.pitch = damp(a.pitch, 0.02, 2, dt); a.camera(cam, dt); const k = smooth(0.6, 4.4, t), w = this.reduced ? 0 : Math.sin(t * 0.13) * 0.35, G = new T.Vector3(2.3 + w, 1.15, -98.4), L = new T.Vector3(this.view.w > 900 && this.state !== "finale" ? 0.5 : 0, 1.75, -107.6); if (k > 0) { const Q = cam.quaternion.clone(); cam.position.lerp(G, k); const m = new T.Matrix4().lookAt(cam.position, L, new T.Vector3(0, 1, 0)); cam.quaternion.copy(Q.slerp(new T.Quaternion().setFromRotationMatrix(m), k)); a.model.visible = true; } const fov = this.view.w < 700 ? 62 : 48; cam.fov = damp(cam.fov, fov, 2, dt); cam.updateProjectionMatrix(); if (t > 4.2 && !this.asked) { this.asked = true; this.talking = true; this.ask(); } }
 

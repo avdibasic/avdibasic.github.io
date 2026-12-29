@@ -1,7 +1,7 @@
 // Everything in the building that moves on its own: security cameras, robot
 // arms and conveyors, the light curtain, keypads and the machine in the core.
 import * as T from "../vendor/three.min.js";
-import { U, clamp, damp, lerp, smooth, turn } from "./shared.js?v=48";
+import { U, clamp, damp, lerp, smooth, turn } from "./shared.js?v=50";
 
 const RAD = Math.PI / 180, L1 = 1.15, L2 = 1.05, ARM = 1.35, SPEED = 0.42, CYCLE = 9, GAP = (SPEED * CYCLE) / 2;
 

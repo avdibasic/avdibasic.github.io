@@ -1,5 +1,5 @@
 ---
-role: Offensive security professional specializing in OT, Active Directory and internal network penetration testing.
+role: Penetration tester, red teamer, and security researcher specializing in OT/ICS assessments, hybrid identity (Active Directory & Entra ID), web applications, and internal/external engagements.
 ---
 
 Offensive Security Professional specializing in OT environments, Active Directory, internal networks, web applications, and red team engagements. I help enterprise clients strengthen their security posture across both IT and industrial control systems.

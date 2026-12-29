@@ -1,7 +1,7 @@
 // Turns the site's data (assets/js/data.js and the markdown posts) into the
 // stops of the game. Add a job, certificate or write-up there and it gets its
 // own television in the matching room.
-import { esc } from "./shared.js?v=48";
+import { esc } from "./shared.js?v=50";
 
 const MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
 const when = (v) => { const m = String(v || "").match(/([A-Za-z]{3})[a-z]*\s+(\d{4})/); return m ? +m[2] + (MON[m[1].toLowerCase()] ?? 0) / 12 : 0; };
@@ -12,7 +12,7 @@ const chips = (a) => (a && a.length ? `<ul class="oy-chips">${a.map((t) => `<li>
 export const ZONES = {
   outside: { name: "The building", line: "One door, two cameras, a lot of rain" },
   lobby: { name: "Reception", line: "Who this is and what they work on" },
-  hall: { name: "Corridor", line: "Four rooms, then the server room" },
+  hall: { name: "Corridor", line: "Four rooms, then the IT office" },
   school: { name: "Education", line: "Where it started" },
   jobs: { name: "Experience", line: "From writing software to breaking it" },
   certs: { name: "Certifications", line: "Every exam, on the wall" },
@@ -24,7 +24,7 @@ export const ZONES = {
 };
 export const KINDS = { about: ["Profile", "#e9edf3"], work: ["Experience", "#f0b35a"], edu: ["Education", "#8fb4ff"], cert: ["Certification", "#74d3bd"], duty: ["What I do", "#8fd8ff"], research: ["Research", "#ff8f86"], advisory: ["Security advisory", "#ff8f86"], notes: ["Writing", "#c9b8ff"], tools: ["Toolkit", "#e9edf3"] };
 
-const ORDER = ["about", "edu", "work", "cert", "tools", "duty_office", "duty_server", "research_it", "duty_ot", "research_ot", "duty_core", "research_ai"], AI = /\bAI\b|\bLLM\b|prompt injection/i, INDUSTRIAL = /SCADA|HMI|PLC|flow runtime|industrial|\bI?I?oT\b|\bOT\b/i;
+const ORDER = ["about", "duty_lobby", "edu", "work", "cert", "tools", "duty_office", "duty_server", "research_it", "duty_ot", "research_ot", "duty_core", "research_ai"], AI = /\bAI\b|\bLLM\b|prompt injection/i, INDUSTRIAL = /SCADA|HMI|PLC|flow runtime|industrial|\bI?I?oT\b|\bOT\b/i;
 export function buildStops(S) {
   const out = [];
   (S.experience || []).forEach((e) => out.push({ kind: "work", t: when(e.from), title: e.role, sub: e.org, meta: `${e.from} to ${e.to}`, place: e.place, short: e.org.split(" ")[0], html: () => `<p>${esc(e.blurb)}</p>${chips(e.tags)}` }));

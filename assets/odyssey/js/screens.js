@@ -1,7 +1,7 @@
 // The big televisions: each one shows a record of the portfolio.
 import * as T from "../vendor/three.min.js";
-import { U } from "./shared.js?v=48";
-import { KINDS, advisory } from "./portfolio.js?v=48";
+import { U } from "./shared.js?v=50";
+import { KINDS, advisory } from "./portfolio.js?v=50";
 
 const FONT = `"Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`, MONO = `"Martian Mono", ui-monospace, Menlo, monospace`;
 function wrap(x, text, w) { const out = []; let l = ""; for (const k of text.split(" ")) { const q = l ? l + " " + k : k; if (x.measureText(q).width > w && l) { out.push(l); l = k; } else l = q; } out.push(l); return out; }
@@ -9,8 +9,8 @@ function wrap(x, text, w) { const out = []; let l = ""; for (const k of text.spl
 // a board: the title and what is done here, point by point
 function board(x, s, open, total, col) {
   let size = 68, k = 39; do { size -= 2; x.font = `700 ${size}px ${FONT}`; } while (size > 40 && x.measureText(s.title).width > 912); x.fillStyle = "#f6f8fb"; x.fillText(s.title, 54, 106 + size * 0.84);
-  do { k -= 1; x.font = `500 ${k}px ${FONT}`; } while (k > 26 && s.points.some((p) => x.measureText(p).width > 872)); const y0 = 106 + size + 56, st = Math.min(62, (500 - y0) / Math.max(1, s.points.length - 1));
-  s.points.forEach((p, i) => { x.fillStyle = col; x.fillRect(56, y0 + i * st - k * 0.42, 14, 5); x.fillStyle = "#e4eaf1"; x.fillText(p, 92, y0 + i * st); });
+  const y0 = 106 + size + 52, st = Math.min(62, (498 - y0) / Math.max(1, s.points.length - 1)); do { k -= 1; x.font = `500 ${k}px ${FONT}`; } while (k > 26 && (k > st * 0.8 || s.points.some((p) => x.measureText(p).width > 872)));
+  s.points.forEach((p, i) => { x.fillStyle = col; x.fillRect(56, y0 + i * st - k * 0.42, 14, 5); x.fillStyle = "#b5e4ff"; x.fillText(p, 92, y0 + i * st); });
   x.fillStyle = open ? "#7fe0b4" : "#c6d0dc"; x.font = `600 28px ${FONT}`; x.fillText(open ? "Unlocked" : `Record ${s.i + 1} of ${total}`, 56, 551); x.restore();
 }
 
@@ -19,11 +19,11 @@ function paint(c, s, total, open) {
   const g = x.createLinearGradient(0, 0, 700, 576); g.addColorStop(0, "#1c2834"); g.addColorStop(1, "#0b1118"); x.fillStyle = g; x.fillRect(0, 0, 1024, 576);
   x.fillStyle = col; x.fillRect(56, 60, 40, 6); x.font = `600 28px ${FONT}`; x.fillText(label, 112, 73);
   // the title shrinks until every line fits and leaves room for what stands below it
-  x.font = `500 37px ${FONT}`; const subs = wrap(x, s.sub, 910).slice(0, 3), end = (z, n) => 128 + z * 0.84 + n * z * 1.06 + 8 + subs.length * 46;
+  let k = 37, subs; do { x.font = `500 ${k}px ${FONT}`; subs = wrap(x, s.sub, 910); k--; } while (k > 31 && subs.length > (k > 33 ? 3 : 4)); const sf = x.font, lh = Math.round((k + 1) * 1.243); subs = subs.slice(0, 5); const end = (z, n) => 128 + z * 0.84 + n * z * 1.06 + 8 + subs.length * lh;
   let size = s.kind === "about" && s.i === 0 ? 106 : 82, lines; do { x.font = `700 ${size}px ${FONT}`; lines = wrap(x, s.title, 910); size -= 2; } while (size > 40 && (lines.length > 3 || end(size + 2, lines.length) > 486 || lines.some((l) => x.measureText(l).width > 912)));
   if (s.points) return board(x, s, open, total, col);
   size += 2; x.fillStyle = "#f6f8fb"; let y = 128 + size * 0.84; for (const l of lines) { x.fillText(l, 54, y); y += size * 1.06; }
-  x.fillStyle = "#ccd5e0"; x.font = `500 37px ${FONT}`; y += 2; for (const l of subs) { x.fillText(l, 56, y); y += 46; }
+  x.fillStyle = "#ccd5e0"; x.font = sf; y += 2; for (const l of subs) { x.fillText(l, 56, y); y += lh; }
   const my = Math.min(y + 6, 486), foot = 540, left = open ? "Unlocked" : `Record ${s.i + 1} of ${total}`;
   x.fillStyle = "#d3dbe5"; x.font = `500 34px ${FONT}`; x.fillText(s.meta, 56, my); const mw = x.measureText(s.meta).width;
   x.fillStyle = open ? "#7fe0b4" : "#c6d0dc"; x.font = `600 34px ${FONT}`; x.fillText(left, 56, foot); const lw = x.measureText(left).width;
