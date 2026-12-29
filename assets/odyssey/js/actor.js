@@ -1,6 +1,6 @@
 // The hacker: body, clips, walking, and the camera over the shoulder.
 import * as T from "../vendor/three.min.js";
-import { BASE, clamp, damp, lerp, turn } from "./shared.js?v=52";
+import { BASE, clamp, damp, lerp, turn } from "./shared.js?v=53";
 
 // The figure. SIZE makes the body 1.87 m tall, shoes and hood come on top. FILL is how much each part is padded, in metres, so that the build is average.
 const SIZE = 1.058, FILL = [[/Spine|Clavicle/, 0.015], [/Pelvis/, 0.011], [/UpperArm/, 0.01], [/Forearm/, 0.006], [/Thigh/, 0.011], [/Calf/, 0.006]];
@@ -25,7 +25,7 @@ export class Actor {
     this.blob = new T.Mesh(new T.PlaneGeometry(1.15, 1.15), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0.8 })); this.blob.rotation.x = -Math.PI / 2; this.blob.renderOrder = 1; this.blob.userData.noReflect = true; building.scene.add(this.blob);
   }
   hold(device) { if (!this.hand) return; this.device = device; device.visible = false; const s = 1 / this.hand.getWorldScale(new T.Vector3()).x; device.scale.setScalar(s); this.hand.add(device); device.position.set(0.095 * s, 0.035 * s, -0.01 * s); device.rotation.set(0, Math.PI / 2, Math.PI / 2 - 0.2); }
-  place(x, y, face) { this.pos.set(x, 0, -y); this.face = this.yaw = face; this.v = 0; this.vel.set(0, 0, 0); this.snap = true; this.act = null; }
+  place(x, y, face) { this.pitch = 0.08; this.pos.set(x, 0, -y); this.face = this.yaw = face; this.v = 0; this.vel.set(0, 0, 0); this.snap = true; this.act = null; }
   env(tex) { if (this.envTex === tex) return; this.envTex = tex; for (const m of this.mats) { m.envMap = tex; m.needsUpdate = true; } }
   // move: x right, y forward, both relative to the camera; run 0..1
   update(dt, move, run, dir, pace) { // dir and pace are given when the tour is walking
