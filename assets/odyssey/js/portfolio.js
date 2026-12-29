@@ -1,7 +1,7 @@
 // Turns the site's data (assets/js/data.js and the markdown posts) into the
 // stops of the game. Add a job, certificate or write-up there and it gets its
 // own television in the matching room.
-import { esc } from "./shared.js?v=50";
+import { esc } from "./shared.js?v=51";
 
 const MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
 const when = (v) => { const m = String(v || "").match(/([A-Za-z]{3})[a-z]*\s+(\d{4})/); return m ? +m[2] + (MON[m[1].toLowerCase()] ?? 0) / 12 : 0; };
@@ -30,7 +30,7 @@ export function buildStops(S) {
   (S.experience || []).forEach((e) => out.push({ kind: "work", t: when(e.from), title: e.role, sub: e.org, meta: `${e.from} to ${e.to}`, place: e.place, short: e.org.split(" ")[0], html: () => `<p>${esc(e.blurb)}</p>${chips(e.tags)}` }));
   (S.education || []).forEach((e) => out.push({ kind: "edu", t: when(e.from), title: e.degree, sub: e.org, meta: `${e.from} to ${e.to}`, place: e.place, short: e.degree.split(" ")[0], html: () => `${e.note ? `<p class="oy-note">${esc(e.note)}</p>` : ""}<p>${esc(e.detail)}</p>` }));
   (S.certs || []).forEach((c) => out.push({ kind: "cert", t: when(c.issued), title: c.name, sub: c.issuer, meta: `Issued ${c.issued}${c.expires ? `, valid to ${c.expires}` : ""}`, short: c.short, html: () => `<p>${esc(c.learned)}</p>${c.id ? `<p class="oy-note">Credential ID ${esc(c.id)}</p>` : ""}${c.url ? `<div class="oy-row">${link(c.url, "Verify credential")}</div>` : ""}` }));
-  (S.research_stops || []).forEach((r) => out.push({ kind: "research", advisory: r.advisory, t: when(r.from), title: r.title, sub: r.org, meta: r.from, short: r.title.match(/FUXA|Portainer|Rusty Teams/)?.[0] || r.title.split(" ").pop(), html: () => `<p>${esc(r.blurb)}</p>${r.slug ? `<div class="oy-row"><button class="oy-btn" type="button" data-read="research/${esc(r.slug)}">Read the full write-up</button></div>` : ""}` }));
+  (S.research_stops || []).forEach((r) => out.push({ kind: "research", slug: r.slug, advisory: r.advisory, t: when(r.from), title: r.title, sub: r.org, meta: r.from, short: r.title.match(/FUXA|Portainer|Rusty Teams/)?.[0] || r.title.split(" ").pop(), html: () => `<p>${esc(r.blurb)}</p>${r.slug ? `<div class="oy-row"><button class="oy-btn" type="button" data-read="research/${esc(r.slug)}">Read the full write-up</button></div>` : ""}` }));
   out.forEach((s) => { s.room = s.kind === "research" ? (AI.test(`${s.title} ${s.sub}`) ? "research_ai" : INDUSTRIAL.test(`${s.title} ${s.sub}`) ? "research_ot" : "research_it") : s.kind; });
 
   // boards that say what the work in each room is, from "duties" in data.js
